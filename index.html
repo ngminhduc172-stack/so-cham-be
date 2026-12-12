@@ -1168,7 +1168,16 @@ async function doSync(){
     ensureFids();
     const now=Date.now(),cur=flatten(),out=[];
     Object.keys(cur).forEach(id=>{const s=JSON.stringify(cur[id]);if(SNAP[id]!==s){META[id]=now;out.push({id:id,v:cur[id],u:now,x:0})}});
-    Object.keys(SNAP).forEach(id=>{if(!(id in cur)){META[id]=now;out.push({id:id,v:null,u:now,x:1})}});
+    const KNOWN={baby:1,vx:1,p:1,m:1,d:1,f:1,h:1,e:1};
+    const missing=Object.keys(SNAP).filter(id=>!(id in cur));
+    const real=missing.filter(id=>KNOWN[id.split(':')[0]]);
+    if(real.length>5&&real.length>=Object.keys(SNAP).length*0.6){
+      /* nghi ngờ dữ liệu trên máy bị mất hàng loạt: không xoá trên máy chủ, tải lại từ máy chủ */
+      real.forEach(id=>{delete META[id];delete SNAP[id]});SINCE=0;
+    }else{
+      real.forEach(id=>{META[id]=now;out.push({id:id,v:null,u:now,x:1})});
+      missing.forEach(id=>{if(!KNOWN[id.split(':')[0]])delete SNAP[id]});
+    }
     const res=await fetch(SC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:SINCE,records:out})});
     const j=await res.json();
     if(!j||!j.ok){syncUi(j&&j.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
