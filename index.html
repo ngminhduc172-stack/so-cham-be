@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f8a78">
+<script>try{var _t=localStorage.getItem("mt_theme");if(_t)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,7 +14,10 @@
 <title>Sổ chăm bé</title>
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--ink:#23302d;--mut:#66736f;--line:#e4e0d6;--acc:#1f8a78;--acc2:#e3f3ef;--warn:#b86e00;--warn2:#fff3df;--red:#b3261e;--red2:#fdeceb;--ok:#2e7d32;--ok2:#e6f4e7}
-@media (prefers-color-scheme:dark){:root{--bg:#141a19;--card:#1d2624;--ink:#e8eeec;--mut:#9aaaa5;--line:#2f3b38;--acc:#4fc3ad;--acc2:#1c3430;--warn:#f0b050;--warn2:#3a2e17;--red:#ff8a80;--red2:#3d1f1d;--ok:#7ccf80;--ok2:#1d3320}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141a19;--card:#1d2624;--ink:#e8eeec;--mut:#9aaaa5;--line:#2f3b38;--acc:#4fc3ad;--acc2:#1c3430;--warn:#f0b050;--warn2:#3a2e17;--red:#ff8a80;--red2:#3d1f1d;--ok:#7ccf80;--ok2:#1d3320;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141a19;--card:#1d2624;--ink:#e8eeec;--mut:#9aaaa5;--line:#2f3b38;--acc:#4fc3ad;--acc2:#1c3430;--warn:#f0b050;--warn2:#3a2e17;--red:#ff8a80;--red2:#3d1f1d;--ok:#7ccf80;--ok2:#1d3320;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+.thm{background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;padding:4px 12px;cursor:pointer;margin-left:6px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -136,6 +140,7 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
   <span class="age" id="age">…</span>
   <p class="sub"><span id="hBirth"></span> · lịch tiêm, mốc phát triển, nuôi dạy và dấu hiệu cần lo</p>
   <p class="sub" id="syncSt" style="margin-top:2px;font-size:12px"></p>
+  <button type="button" class="thm" id="thmBtn" aria-label="Đổi giao diện sáng hoặc tối"></button>
 </header>
 
 <nav role="tablist" id="nav">
@@ -852,7 +857,8 @@ function renderDay(){
   const slp=(k)=>{const v=o[k]||0;return [btn('−',()=>{if(v>0)set(k,Math.max(0,Math.round((v-0.5)*10)/10))},'neg'),btn('+30p',()=>set(k,Math.min(16,Math.round((v+0.5)*10)/10)),'big'),btn('+1g',()=>set(k,Math.min(16,Math.round((v+1)*10)/10)),'big')]};
   tile('',"💤",'Ngủ ngày',nfh(o.sleepD||0)+' giờ',slp('sleepD'));
   tile('',"🌙",'Ngủ đêm',nfh(o.sleepN||0)+' giờ',slp('sleepN'));
-  tile('',"🤱",'Bú mẹ trực tiếp',(o.breast||0)+' lần',cnt('breast',20),true);
+  if((L.h&&L.h.feed)!=='formula'||o.breast>0)tile('',"🤱",'Bú mẹ trực tiếp',(o.breast||0)+' lần',cnt('breast',20),true);
+  if(ageAt(T).m>=4||o.solid>0)tile('',"🥣",'Ăn dặm',(o.solid||0)+' bữa',cnt('solid',6),true);
   /* nhiệt độ */
   const tt=tile('',"🌡️",'Nhiệt độ cao nhất',o.temp!=null?nf(o.temp)+' °C':'chưa đo',[],true);
   const tw=tt.querySelector('.tbt');
@@ -1020,6 +1026,7 @@ function dataForClaude(){
     const p=[];
     if(o.feeds&&o.feeds.length)p.push('sữa '+o.feeds.join('+')+'='+dayTot(o)+'ml/'+o.feeds.length+' cữ');
     if(o.breast!=null)p.push('bú mẹ '+o.breast+' lần');
+    if(o.solid!=null)p.push('ăn dặm '+o.solid+' bữa');
     if(o.sleepD!=null||o.sleepN!=null)p.push('ngủ ngày '+(o.sleepD||0)+'h, đêm '+(o.sleepN||0)+'h');
     if(o.wet!=null)p.push('tã ướt '+o.wet);if(o.dirty!=null)p.push('tã phân '+o.dirty);
     if(o.temp!=null)p.push('nhiệt độ cao nhất '+o.temp+'°C');
@@ -1226,6 +1233,15 @@ document.getElementById('aAsk').style.display='none';
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js')}catch(e){}
 renderTodo();renderList();renderMeas();renderHealth();renderPhotos();renderDay();renderWeek();
 })();
+
+(function(){var b=document.getElementById('thmBtn');if(!b)return;var R=document.documentElement;
+function cur(){try{return localStorage.getItem('mt_theme')||'auto'}catch(e){return 'auto'}}
+function show(){var c=cur();b.textContent=c==='dark'?'🌙 Giao diện tối':c==='light'?'☀️ Giao diện sáng':'🌗 Giao diện tự động';
+ var dark=c==='dark'||(c==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);
+ var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#141a19':'#1f8a78')}
+b.addEventListener('click',function(){var n={auto:'dark',dark:'light',light:'auto'}[cur()];
+ try{if(n==='auto'){localStorage.removeItem('mt_theme');R.removeAttribute('data-theme')}else{localStorage.setItem('mt_theme',n);R.setAttribute('data-theme',n)}}catch(e){}show()});
+show()})();
 </script>
 </body>
 </html>
