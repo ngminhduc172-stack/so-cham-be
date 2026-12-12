@@ -80,6 +80,7 @@ textarea{width:100%;min-height:92px;border:1px solid var(--line);border-radius:1
 .kv:first-of-type{border-top:0}.kv span{color:var(--mut)}
 .frm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .frm label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.frm label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.frm label.chk input{width:auto}
 .frm input,.frm select,.inp{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .row .lbl{font-size:15px}
@@ -174,11 +175,54 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
     <p class="mut" style="margin-top:10px">Điền một lần, để trống nếu chưa có:</p>
     <div class="frm">
       <label>Tuổi thai khi sinh (tuần)<input type="number" inputmode="decimal" step="0.1" data-p="ga"></label>
-      <label>Cân nặng lúc sinh (g)<input type="number" inputmode="numeric" step="10" data-p="bw"></label>
+      <label>Cân nặng lúc sinh (kg)<input type="number" inputmode="decimal" step="0.01" data-p="bw"></label>
       <label>Chiều dài lúc sinh (cm)<input type="number" inputmode="decimal" step="0.5" data-p="bl"></label>
       <label>Vòng đầu lúc sinh (cm)<input type="number" inputmode="decimal" step="0.5" data-p="bh"></label>
       <label>Nhóm máu<select data-p="blood"><option value="">Chưa rõ</option><option>A</option><option>B</option><option>AB</option><option>O</option></select></label>
     </div>
+  </div>
+
+  <div class="card">
+    <h3>Tình trạng và tiền sử của bé</h3>
+    <p class="mut">Ghi những điều đặc thù của riêng bé: kiểu ăn uống, chẩn đoán của bác sĩ, dị ứng. Phần nhận định và lời khuyên sẽ xét đến các thông tin này.</p>
+    <div class="frm" style="grid-template-columns:1fr">
+      <label>Hình thức nuôi<select id="hFeed"><option value="">Chưa ghi</option><option value="breast">Sữa mẹ hoàn toàn</option><option value="mix">Sữa mẹ và sữa công thức</option><option value="formula">Sữa công thức hoàn toàn</option></select></label>
+      <label>Sữa đang dùng (tên)<input type="text" id="hMilk" maxlength="80" autocomplete="off" placeholder="tên sữa hiện tại"></label>
+      <label>Loại sữa<select id="hType"><option value="">Chưa ghi</option><option value="std">Công thức thường</option><option value="hf">Thuỷ phân hoàn toàn</option><option value="pf">Thuỷ phân một phần</option><option value="nl">Không lactose, ít lactose</option><option value="aa">Dựa trên acid amin</option><option value="oth">Loại khác</option></select></label>
+      <label class="chk"><input type="checkbox" id="hEnz"> Dùng men hỗ trợ tiêu hoá lactose</label>
+      <label>Dị ứng, không dung nạp<textarea id="hAllergy" rows="2" maxlength="400" placeholder="vd: không dung nạp lactose theo bác sĩ"></textarea></label>
+      <label>Chẩn đoán, tiền sử bệnh<textarea id="hDx" rows="3" maxlength="800" placeholder="vd: thừa đường, viêm ruột; bác sĩ dặn dùng sữa thuỷ phân hoàn toàn kèm men"></textarea></label>
+    </div>
+    <h3 style="margin-top:14px;font-size:15px">Sự kiện đáng nhớ</h3>
+    <p class="mut">Ghi lại mốc đặc biệt theo ngày: triệu chứng, đổi sữa, đi khám, kết luận của bác sĩ.</p>
+    <div class="frm" style="grid-template-columns:1fr">
+      <label>Ngày<input type="date" id="eD"></label>
+      <label>Nội dung<textarea id="eT" rows="3" maxlength="600" placeholder="vd: dùng sữa công thức, đi ngoài nhiều lần, hậu môn đỏ; đi khám được chẩn đoán viêm ruột"></textarea></label>
+    </div>
+    <button class="pri" id="eAdd">Lưu sự kiện</button>
+    <div id="eMsg" class="mut" style="margin-top:6px"></div>
+    <div id="eList"></div>
+  </div>
+
+  <div class="card">
+    <h3>Nhật ký ảnh (phân, da, bất thường khác)</h3>
+    <p class="mut">Chụp ảnh khi thấy bé có gì lạ, nên chụp dưới đèn trắng, cùng một kiểu mỗi lần để so sánh. Ảnh chỉ lưu trên điện thoại này, không gửi đi đâu và không đồng bộ sang máy kia.</p>
+    <div class="frm">
+      <label>Loại<select id="pK"><option value="poop">Phân</option><option value="skin">Da, phát ban</option><option value="other">Khác</option></select></label>
+      <label>Thời tiết<select id="pW"><option value="">Chưa ghi</option><option value="nóng">Nóng</option><option value="ấm">Ấm, dễ chịu</option><option value="mát">Mát</option><option value="lạnh">Lạnh</option><option value="nồm ẩm">Nồm, ẩm</option><option value="mưa">Mưa</option></select></label>
+      <label>Ngày<input type="date" id="pD"></label>
+      <label>Giờ<input type="time" id="pT"></label>
+      <label style="grid-column:1/-1">Loại bỉm, tã đang dùng<input type="text" id="pB" maxlength="60" autocomplete="off" placeholder="tên bỉm"></label>
+      <label style="grid-column:1/-1">Mô tả ngắn<textarea id="pN" rows="2" maxlength="300" placeholder="vd: phân lỏng, 4 lần từ sáng, bé vẫn bú"></textarea></label>
+      <label style="grid-column:1/-1">Ảnh<input type="file" id="pF" accept="image/*"></label>
+    </div>
+    <button class="pri" id="pAdd">Lưu ảnh</button>
+    <div id="pMsg" class="mut" style="margin-top:6px"></div>
+    <div class="chips" id="pFilter" style="margin:10px 0"></div>
+    <div id="pList"></div>
+    <button class="sec" id="pCopy" style="margin-top:10px">Sao chép bản tóm tắt để hỏi Claude</button>
+    <p class="mut" id="pCopyMsg"></p>
+    <p class="mut">Cách hỏi: bấm nút trên, dán bản tóm tắt vào cuộc trò chuyện với Claude, rồi gửi kèm các ảnh (bấm "Chia sẻ" dưới từng ảnh). Chỉ là sàng lọc ban đầu, không thay bác sĩ.</p>
   </div>
 
   <div class="card">
@@ -601,8 +645,9 @@ document.getElementById('quick').addEventListener('click',e=>{const b=e.target.c
 
 /* ---- nhật ký ---- */
 const LKEY='mt_log_v1';
-let L={p:{},m:[],d:{}};
-try{const r=JSON.parse(localStorage.getItem(LKEY)||'null');if(r&&typeof r==='object')L=Object.assign({p:{},m:[],d:{}},r)}catch(e){}
+let L={p:{},m:[],d:{},h:{},e:[]};
+try{const r=JSON.parse(localStorage.getItem(LKEY)||'null');if(r&&typeof r==='object')L=Object.assign({p:{},m:[],d:{},h:{},e:[]},r)}catch(e){}
+if(L.p.bw>20)L.p.bw=Math.round(L.p.bw)/1000;
 const lsave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}schedSync()};
 const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const pIso=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
@@ -619,10 +664,48 @@ document.querySelectorAll('[data-p]').forEach(inp=>{
   inp.addEventListener('change',()=>{const v=inp.tagName==='SELECT'?inp.value:num(inp.value);if(v===null||v==='')delete L.p[k];else L.p[k]=v;lsave();renderMeas();renderDay()});
 });
 
+/* tình trạng và tiền sử */
+const HF=[['hFeed','feed'],['hMilk','milk'],['hType','mtype'],['hAllergy','alg'],['hDx','dx']];
+const HLAB={feed:{breast:'sữa mẹ hoàn toàn',mix:'sữa mẹ và sữa công thức',formula:'sữa công thức hoàn toàn'},mtype:{std:'công thức thường',hf:'thuỷ phân hoàn toàn',pf:'thuỷ phân một phần',nl:'không lactose / ít lactose',aa:'dựa trên acid amin',oth:'loại khác'}};
+function renderHealth(){
+  HF.forEach(x=>{$(x[0]).value=L.h[x[1]]||''});$('hEnz').checked=!!L.h.enz;
+  const list=$('eList');list.textContent='';
+  const ev=L.e.slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(a.i<b.i?1:-1));
+  if(!ev.length){list.appendChild(mk('p','mut','Chưa có sự kiện nào.'));return}
+  ev.forEach(r=>{
+    const a=ageAt(pIso(r.d));const row=mk('div','mrow');const left=mk('div');
+    left.appendChild(mk('b',null,fmt(pIso(r.d))));
+    left.appendChild(mk('span','mut',' · '+(a.total<0?'trước sinh':a.total<=84?'tuần '+(Math.floor(a.total/7)+1)+' ('+a.total+' ngày tuổi)':a.m+' tháng '+a.d+' ngày')));
+    left.appendChild(mk('div',null,r.t));
+    const x=mk('button','x','×');x.setAttribute('aria-label','Xoá sự kiện');
+    x.addEventListener('click',()=>{L.e=L.e.filter(q=>q.i!==r.i);lsave();renderHealth()});
+    row.appendChild(left);row.appendChild(x);list.appendChild(row);
+  });
+}
+HF.forEach(x=>{$(x[0]).addEventListener('change',()=>{const v=$(x[0]).value.trim();if(v)L.h[x[1]]=v;else delete L.h[x[1]];lsave();renderWeek();renderDay()})});
+$('hEnz').addEventListener('change',()=>{if($('hEnz').checked)L.h.enz=1;else delete L.h.enz;lsave()});
+$('eD').value=iso(T);$('eD').max=iso(T);
+$('eAdd').addEventListener('click',()=>{
+  const d=$('eD').value,t=$('eT').value.trim();
+  if(!d){$('eMsg').textContent='Chọn ngày.';return}
+  if(!t){$('eMsg').textContent='Nhập nội dung sự kiện.';return}
+  L.e.push({i:newUid(),d:d,t:t});lsave();$('eT').value='';$('eMsg').textContent='Đã lưu.';renderHealth();
+});
+function healthText(){
+  const p=[];
+  if(L.h.feed)p.push('hình thức nuôi: '+HLAB.feed[L.h.feed]);
+  if(L.h.milk||L.h.mtype)p.push('sữa đang dùng: '+(L.h.milk||'')+(L.h.mtype?' ('+HLAB.mtype[L.h.mtype]+')':''));
+  if(L.h.enz)p.push('đang dùng men hỗ trợ tiêu hoá lactose');
+  if(L.h.alg)p.push('dị ứng, không dung nạp: '+L.h.alg);
+  if(L.h.dx)p.push('chẩn đoán, tiền sử: '+L.h.dx);
+  const ev=L.e.slice().sort((a,b)=>a.d<b.d?-1:1).map(r=>r.d+': '+r.t);
+  return p.join('; ')+(ev.length?'\nSự kiện đáng nhớ: '+ev.join(' | '):'');
+}
+
 /* số đo */
 function el(tag,attrs,text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e}
 function weightPts(){
-  const pts=[];if(L.p.bw)pts.push({d:iso(BIRTH),w:L.p.bw/1000});
+  const pts=[];if(L.p.bw)pts.push({d:iso(BIRTH),w:L.p.bw});
   L.m.slice().sort((a,b)=>a.d<b.d?-1:1).forEach(r=>{if(r.w)pts.push({d:r.d,w:r.w})});
   return pts;
 }
@@ -769,6 +852,7 @@ function renderAlert(o,tot){
   }else if(flags.length||feverNow){
     box.appendChild(mk('div','bn w','Có ghi nhận bất thường. Theo dõi sát, ghi lại thời điểm và mức độ; nếu kéo dài hoặc nặng hơn, gọi bác sĩ. Xem mục "Khi nào cần lo".'));
   }
+  if((L.h.dx||L.e.length)&&flags.some(f=>['diarrhea','blood','rash','spit','refuse'].indexOf(f)>=0))box.appendChild(mk('div','bn w','Bé đã có tiền sử ghi trong hồ sơ'+(L.h.dx?' ('+L.h.dx.slice(0,80)+(L.h.dx.length>80?'…':'')+')':'')+'. Dấu hiệu hôm nay có thể liên quan, nên báo cho bác sĩ đang theo dõi bé và nói rõ bé đang dùng sữa nào.'));
   if(o.wet!=null&&o.wet<4&&selDay<iso(T))box.appendChild(mk('div','bn w','Số tã ướt thấp (dưới 4 lần trong ngày). Nếu lặp lại, hãy hỏi bác sĩ về lượng sữa và dấu hiệu mất nước.'));
   /* tóm tắt */
   const lines=[];
@@ -891,7 +975,8 @@ function renderInsights(){
 }
 function dataForClaude(){
   const L2=[];const w=latestWeight(iso(T));
-  L2.push('Bé '+A.m+' tháng '+A.d+' ngày tuổi, sinh '+fmt(BIRTH)+(L.p.bw?', cân nặng lúc sinh '+L.p.bw+' g':'')+(L.p.ga?', sinh ở tuần '+L.p.ga:'')+'.');
+  L2.push('Bé '+A.m+' tháng '+A.d+' ngày tuổi, sinh '+fmt(BIRTH)+(L.p.bw?', cân nặng lúc sinh '+nf(L.p.bw)+' kg':'')+(L.p.ga?', sinh ở tuần '+L.p.ga:'')+'.');
+  const ht=healthText();if(ht)L2.push('Tình trạng riêng của bé: '+ht+'.');
   const ms=L.m.slice().sort((a,b)=>a.d<b.d?-1:1).slice(-8);
   if(ms.length)L2.push('Số đo: '+ms.map(r=>r.d+(r.w?' '+r.w+'kg':'')+(r.l?' '+r.l+'cm':'')+(r.h?' đầu '+r.h+'cm':'')).join('; ')+'.');
   L2.push('Nhật ký 14 ngày gần nhất (mới nhất trước; ngày đầu tiên là hôm nay, chưa hết ngày):');
@@ -921,6 +1006,82 @@ $('aAsk').addEventListener('click',async()=>{
   btn.disabled=false;
 });
 
+/* nhật ký ảnh (lưu trên máy bằng IndexedDB) */
+const PK={poop:'Phân',skin:'Da',other:'Khác'};
+let pFil='all';
+const idb={db:null,
+  open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);if(!window.indexedDB)return rej(new Error('noidb'));const q=indexedDB.open('mt_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)})},
+  all(){return this.open().then(db=>new Promise((res,rej)=>{const r=db.transaction('p').objectStore('p').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)}))},
+  put(o){return this.open().then(db=>new Promise((res,rej)=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(o);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}))},
+  del(id){return this.open().then(db=>new Promise((res,rej)=>{const t=db.transaction('p','readwrite');t.objectStore('p').delete(id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}))}};
+function compressImage(file){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{try{const M=1100,sc=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.75)}catch(e){rej(e)}};
+    im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};
+    im.src=u;
+  });
+}
+const pUrls=[];
+async function renderPhotos(){
+  const list=$('pList'),fl=$('pFilter');
+  pUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));
+  fl.textContent='';[['all','Tất cả'],['poop','Phân'],['skin','Da'],['other','Khác']].forEach(x=>{const b=mk('button','chip'+(pFil===x[0]?' on':''),x[1]);b.addEventListener('click',()=>{pFil=x[0];renderPhotos()});fl.appendChild(b)});
+  list.textContent='';
+  let rows;try{rows=await idb.all()}catch(e){list.appendChild(mk('p','mut','Trình duyệt này không cho lưu ảnh (có thể đang ở chế độ riêng tư).'));return}
+  rows=rows.filter(r=>pFil==='all'||r.k===pFil).sort((a,b)=>(a.d+a.t)<(b.d+b.t)?1:-1);
+  if(!rows.length){list.appendChild(mk('p','mut','Chưa có ảnh nào.'));return}
+  let cur='';
+  rows.forEach(r=>{
+    if(r.d!==cur){cur=r.d;list.appendChild(mk('div','mut',fmt(pIso(r.d))+' · '+(function(){const a=ageAt(pIso(r.d));return a.m+' tháng '+a.d+' ngày'})()))}
+    const row=mk('div','mrow');const left=mk('div');
+    const u=URL.createObjectURL(r.img);pUrls.push(u);
+    const im=document.createElement('img');im.src=u;im.alt='Ảnh '+PK[r.k];im.style.cssText='width:96px;height:96px;object-fit:cover;border-radius:8px;float:left;margin:0 10px 6px 0';
+    im.addEventListener('click',()=>window.open(u,'_blank'));
+    left.appendChild(im);
+    left.appendChild(mk('b',null,PK[r.k]+(r.t?' · '+r.t:'')));
+    const meta=[r.w?'trời '+r.w:'',r.b?'bỉm '+r.b:''].filter(Boolean).join(' · ');
+    if(meta)left.appendChild(mk('div','mut',meta));
+    if(r.n)left.appendChild(mk('div',null,r.n));
+    const sh=mk('button','chip','Chia sẻ');sh.addEventListener('click',async()=>{
+      const f=new File([r.img],'be-'+r.d+'-'+(r.t||'').replace(':','')+'.jpg',{type:'image/jpeg'});
+      try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Ảnh '+PK[r.k]+' '+fmt(pIso(r.d))})}else{const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}}catch(e){}
+    });
+    left.appendChild(sh);{const cl=mk('div');cl.style.clear='both';left.appendChild(cl)}
+    const x=mk('button','x','×');x.setAttribute('aria-label','Xoá ảnh');
+    x.addEventListener('click',async()=>{if(confirm('Xoá ảnh này? Không khôi phục được.')){try{await idb.del(r.id)}catch(e){}renderPhotos()}});
+    row.appendChild(left);row.appendChild(x);list.appendChild(row);
+  });
+}
+try{$('pB').value=localStorage.getItem('mt_diaper')||''}catch(e){}
+$('pD').value=iso(T);$('pD').max=iso(T);
+{const n=new Date();$('pT').value=p2(n.getHours())+':'+p2(n.getMinutes())}
+$('pAdd').addEventListener('click',async()=>{
+  const f=$('pF').files&&$('pF').files[0],msg=$('pMsg');
+  if(!f){msg.textContent='Hãy chọn hoặc chụp một ảnh.';return}
+  if(!$('pD').value){msg.textContent='Chọn ngày.';return}
+  msg.textContent='Đang xử lý ảnh…';$('pAdd').disabled=true;
+  try{
+    let img;try{img=await compressImage(f)}catch(e){if(f.size<4e6&&/^image\/(jpeg|png|webp)$/.test(f.type))img=f;else throw e}
+    const rec={id:newUid(),d:$('pD').value,t:$('pT').value,k:$('pK').value,w:$('pW').value,b:$('pB').value.trim(),n:$('pN').value.trim(),img:img};
+    await idb.put(rec);
+    try{localStorage.setItem('mt_diaper',rec.b)}catch(e){}
+    $('pF').value='';$('pN').value='';msg.textContent='Đã lưu ảnh.';await renderPhotos();
+  }catch(e){msg.textContent='Không lưu được ảnh. Thử chọn ảnh khác, hoặc kiểm tra bộ nhớ điện thoại.'}
+  $('pAdd').disabled=false;
+});
+$('pCopy').addEventListener('click',async()=>{
+  let rows=[];try{rows=await idb.all()}catch(e){}
+  const lim=iso(addD(T,-14));
+  rows=rows.filter(r=>r.d>=lim).sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1);
+  const out=['Tôi là cha mẹ của bé và nhờ bạn sàng lọc ban đầu, không thay bác sĩ. Hãy đối chiếu ảnh tôi đính kèm với hồ sơ và nhật ký dưới đây: nhận định bình thường hay đáng lo, khác gì so với các ngày trước, những gì ảnh không cho biết được, dấu hiệu cần đi khám ngay và nên hỏi bác sĩ điều gì. Trả lời bằng tiếng Việt, ngắn gọn.','',dataForClaude(),''];
+  out.push('Các ảnh trong 14 ngày gần nhất (cũ đến mới; tôi đính kèm theo đúng thứ tự này):');
+  if(!rows.length)out.push('(chưa có ảnh nào được lưu)');
+  rows.forEach((r,i)=>out.push((i+1)+'. '+r.d+' '+(r.t||'')+' · '+PK[r.k]+(r.w?' · trời '+r.w:'')+(r.b?' · bỉm '+r.b:'')+(r.n?' · '+r.n:'')));
+  const txt=out.join('\n');
+  try{await navigator.clipboard.writeText(txt);$('pCopyMsg').textContent='Đã sao chép. Dán vào cuộc trò chuyện với Claude và gửi kèm ảnh.'}catch(e){const ta=$('bText');ta.value=txt;ta.select();$('pCopyMsg').textContent='Chưa sao chép tự động được. Văn bản đã hiện trong ô ở mục Sao lưu bên dưới, hãy bôi đen và sao chép.'}
+});
+
 /* sao lưu */
 $('bCopy').addEventListener('click',async()=>{
   const s=JSON.stringify({v:1,baby:BABY,vax:done,log:L});const ta=$('bText');ta.value=s;ta.select();
@@ -930,9 +1091,9 @@ $('bRestore').addEventListener('click',()=>{
   try{
     const r=JSON.parse($('bText').value);
     if(!r||typeof r!=='object'||!r.log||typeof r.log!=='object')throw 0;
-    if(r.baby&&r.baby.birth){try{localStorage.setItem('mt_baby',JSON.stringify(r.baby))}catch(e){}}L=Object.assign({p:{},m:[],d:{}},r.log);if(r.vax&&typeof r.vax==='object'){done=r.vax;save()}
+    if(r.baby&&r.baby.birth){try{localStorage.setItem('mt_baby',JSON.stringify(r.baby))}catch(e){}}L=Object.assign({p:{},m:[],d:{},h:{},e:[]},r.log);if(r.vax&&typeof r.vax==='object'){done=r.vax;save()}
     lsave();document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
-    renderMeas();renderDay();renderWeek();renderList();renderTodo();$('bMsg').textContent='Đã khôi phục.';
+    renderMeas();renderHealth();renderDay();renderWeek();renderList();renderTodo();$('bMsg').textContent='Đã khôi phục.';
   }catch(e){$('bMsg').textContent='Dữ liệu dán vào không đúng định dạng.'}
 });
 
@@ -952,6 +1113,8 @@ function flatten(){
   Object.keys(done).forEach(k=>{R['vx:'+k]=done[k]});
   Object.keys(L.p).forEach(k=>{R['p:'+k]=L.p[k]});
   L.m.forEach(r=>{R['m:'+r.d]=r});
+  Object.keys(L.h).forEach(k=>{R['h:'+k]=L.h[k]});
+  L.e.forEach(r=>{R['e:'+r.i]=r});
   Object.keys(L.d).forEach(day=>{const o=L.d[day];Object.keys(o).forEach(f=>{
     if(f==='feeds'||f==='fid')return;R['d:'+day+':'+f]=o[f]});
     (o.feeds||[]).forEach((ml,i)=>{R['f:'+day+':'+o.fid[i]]=ml})});
@@ -961,7 +1124,9 @@ function applyRec(r){
   const id=r.id,del=!!r.x,v=r.v,p=id.split(':');
   if(id==='baby'){if(!del&&v&&v.birth&&!localStorage.getItem('mt_baby'))jset('mt_baby',v);return}
   if(p[0]==='vx'){if(del)delete done[p[1]];else done[p[1]]=v;return}
-  if(p[0]==='p'){if(del)delete L.p[p[1]];else L.p[p[1]]=v;return}
+  if(p[0]==='p'){if(del)delete L.p[p[1]];else L.p[p[1]]=(p[1]==='bw'&&v>20)?Math.round(v)/1000:v;return}
+  if(p[0]==='h'){if(del)delete L.h[p[1]];else L.h[p[1]]=v;return}
+  if(p[0]==='e'){L.e=L.e.filter(q=>q.i!==p[1]);if(!del)L.e.push(v);return}
   if(p[0]==='m'){L.m=L.m.filter(q=>q.d!==p[1]);if(!del)L.m.push(v);return}
   if(p[0]==='d'){const o=L.d[p[1]]||(L.d[p[1]]={});if(del)delete o[p[2]];else o[p[2]]=v;if(!Object.keys(o).length)delete L.d[p[1]];return}
   if(p[0]==='f'){const o=L.d[p[1]]||(L.d[p[1]]={});let pr=(o.fid||[]).map((u,i)=>[u,o.feeds[i]]).filter(x=>x[0]!==p[2]);
@@ -972,7 +1137,7 @@ function applyRec(r){
 function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t;e.style.color=bad?'#b45309':''}}
 function refreshUi(){
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
-  renderMeas();renderDay();renderWeek();renderList();renderTodo();
+  renderMeas();renderHealth();renderDay();renderWeek();renderList();renderTodo();
 }
 let syncing=false,again=false,syncTimer=null;
 async function doSync(){
@@ -1010,7 +1175,7 @@ if(SC){
 
 document.getElementById('aAsk').style.display='none';
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js')}catch(e){}
-renderTodo();renderList();renderMeas();renderDay();renderWeek();
+renderTodo();renderList();renderMeas();renderHealth();renderPhotos();renderDay();renderWeek();
 })();
 </script>
 </body>
