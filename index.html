@@ -82,6 +82,22 @@ textarea{width:100%;min-height:92px;border:1px solid var(--line);border-radius:1
 .frm label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
 .frm label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.frm label.chk input{width:auto}
 .frm input,.frm select,.inp{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{border:1px solid var(--line);border-radius:16px;padding:10px 8px;background:var(--card);text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tile.wide{grid-column:1/-1}
+.tile .tic{font-size:32px;line-height:40px;height:40px}
+.tile .tlb{font-size:13px;color:var(--mut)}
+.tile .tv{font-size:18px;font-weight:700;margin:2px 0 4px}
+.tile .tmut{font-size:12px;color:var(--mut);margin-top:4px}
+.tbt{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.tb{min-height:44px;min-width:44px;padding:6px 9px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.tb.big{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:700}
+.tb.neg{color:var(--mut)}
+.tb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tb.flag{font-size:14px;min-height:40px}
+.tb.flag.on{background:#c2410c;border-color:#c2410c;color:#fff}
+.tile.warn{border-color:#f0c9a8}
+.tb:active{transform:scale(.96)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .row .lbl{font-size:15px}
 .sb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
@@ -123,16 +139,44 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
 </header>
 
 <nav role="tablist" id="nav">
-  <button role="tab" data-t="vac" aria-selected="true">Tiêm chủng</button>
+  <button role="tab" data-t="day" aria-selected="true">Hôm nay</button>
   <button role="tab" data-t="log" aria-selected="false">Nhật ký</button>
+  <button role="tab" data-t="vac" aria-selected="false">Tiêm chủng</button>
   <button role="tab" data-t="worry" aria-selected="false">Khi nào cần lo</button>
   <button role="tab" data-t="dev" aria-selected="false">Phát triển</button>
   <button role="tab" data-t="care" aria-selected="false">Nuôi dạy</button>
   <button role="tab" data-t="ask" aria-selected="false" id="askBtn">Hỏi Claude</button>
 </nav>
 
+<!-- ===== HÔM NAY ===== -->
+<section class="tab on" id="tab-day">
+  <div class="card">
+    <div class="sech"><h3 style="margin:0">Theo dõi trong ngày</h3>
+      <div class="stp"><button class="sb" id="dPrev" aria-label="Ngày trước">‹</button><input type="date" id="dD"><button class="sb" id="dNext" aria-label="Ngày sau">›</button></div>
+    </div>
+    <div id="dAlert"></div>
+    <div id="dBody"></div>
+    <div id="dSum"></div>
+  </div>
+
+  <div class="card">
+    <h3>Nhận định từ số liệu</h3>
+    <p class="mut">Trang đối chiếu số liệu theo thời gian với mức thường gặp ở tuổi của bé, kể cả khi dấu hiệu tích tay chưa chính xác. Chỉ là tham khảo, không thay khám bác sĩ.</p>
+    <div id="aBody"></div>
+    <button class="sec" id="aAsk" style="margin-top:8px">Nhờ Claude phân tích kỹ hơn</button>
+    <div id="aOut" class="ans" hidden></div>
+  </div>
+
+  <div class="card">
+    <h3>7 ngày gần nhất</h3>
+    <div style="overflow-x:auto"><table class="tbl" id="wTbl"></table></div>
+    <p class="mut">Chạm vào một ngày để xem hoặc sửa.</p>
+  </div>
+
+</section>
+
 <!-- ===== TIÊM CHỦNG ===== -->
-<section class="tab on" id="tab-vac">
+<section class="tab" id="tab-vac">
   <div class="card todo" id="todo"></div>
 
   <div class="card">
@@ -238,29 +282,6 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
     <div id="mMsg" class="mut" style="margin-top:6px"></div>
     <div id="mChart"></div>
     <div id="mList"></div>
-  </div>
-
-  <div class="card">
-    <div class="sech"><h3 style="margin:0">Nhật ký trong ngày</h3>
-      <div class="stp"><button class="sb" id="dPrev" aria-label="Ngày trước">‹</button><input type="date" id="dD"><button class="sb" id="dNext" aria-label="Ngày sau">›</button></div>
-    </div>
-    <div id="dAlert"></div>
-    <div id="dBody"></div>
-    <div id="dSum"></div>
-  </div>
-
-  <div class="card">
-    <h3>Nhận định từ số liệu</h3>
-    <p class="mut">Trang đối chiếu số liệu theo thời gian với mức thường gặp ở tuổi của bé, kể cả khi dấu hiệu tích tay chưa chính xác. Chỉ là tham khảo, không thay khám bác sĩ.</p>
-    <div id="aBody"></div>
-    <button class="sec" id="aAsk" style="margin-top:8px">Nhờ Claude phân tích kỹ hơn</button>
-    <div id="aOut" class="ans" hidden></div>
-  </div>
-
-  <div class="card">
-    <h3>7 ngày gần nhất</h3>
-    <div style="overflow-x:auto"><table class="tbl" id="wTbl"></table></div>
-    <p class="mut">Chạm vào một ngày để xem hoặc sửa.</p>
   </div>
 
   <div class="card">
@@ -807,57 +828,52 @@ function renderDay(){
   $('dD').value=selDay;$('dD').max=iso(T);$('dNext').disabled=selDay>=iso(T);
   const o=dayGet(selDay),body=$('dBody');body.textContent='';
   const feeds=o.feeds||[];const tot=feeds.reduce((a,b)=>a+b,0);
-  /* sữa */
-  const fr=mk('div','row');fr.style.flexDirection='column';fr.style.alignItems='stretch';
-  const top=mk('div');top.style.display='flex';top.style.justifyContent='space-between';
-  top.appendChild(mk('div','lbl','Sữa công thức'));
-  top.appendChild(mk('b',null,tot+' ml · '+feeds.length+' cữ'));
-  fr.appendChild(top);
-  const q=mk('div','chips');
-  [30,60,90,120,150].forEach(ml=>{const b=mk('button','chip','+'+ml);b.addEventListener('click',()=>set('feeds',feeds.concat(ml)));q.appendChild(b)});
-  const cu=document.createElement('input');cu.type='number';cu.inputMode='numeric';cu.placeholder='ml khác';cu.className='inp';cu.style.width='92px';
-  const add=mk('button','chip','Thêm');add.addEventListener('click',()=>{const v=num(cu.value);if(v&&v>0&&v<=500)set('feeds',feeds.concat(Math.round(v)))});
-  const un=mk('button','chip','Huỷ cữ cuối');un.addEventListener('click',()=>set('feeds',feeds.slice(0,-1)));
-  q.appendChild(cu);q.appendChild(add);if(feeds.length)q.appendChild(un);
-  fr.appendChild(q);
-  if(feeds.length)fr.appendChild(mk('div','mut','Các cữ: '+feeds.join(' · ')+' ml'));
-  body.appendChild(fr);
-  body.appendChild(stepper('breast','Bú mẹ trực tiếp (lần)',1,20));
-  body.appendChild(stepper('sleepD','Ngủ ban ngày (giờ)',0.5,16));
-  body.appendChild(stepper('sleepN','Ngủ ban đêm (giờ)',0.5,16));
-  body.appendChild(stepper('wet','Tã ướt (lần)',1,20));
-  body.appendChild(stepper('dirty','Tã có phân (lần)',1,20));
+  const nfh=x=>nf(Math.round(x*10)/10);
+  const grid=mk('div','tiles');body.appendChild(grid);
+  const tile=(cls,icon,label,val,btns,wide)=>{
+    const t=mk('div','tile'+(wide?' wide':'')+(cls?' '+cls:''));
+    const ic=mk('div','tic');if(typeof icon==='string')ic.textContent=icon;else ic.appendChild(icon);
+    t.appendChild(ic);t.appendChild(mk('div','tlb',label));t.appendChild(mk('div','tv',val));
+    const bw=mk('div','tbt');btns.forEach(x=>bw.appendChild(x));t.appendChild(bw);grid.appendChild(t);return t;
+  };
+  const btn=(txt,fn,cls)=>{const b=mk('button','tb'+(cls?' '+cls:''),txt);b.type='button';b.addEventListener('click',fn);return b};
+  const diaper=(c)=>{const d=document.createElement('span');d.innerHTML='<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M4 11h40v10c0 10-8 18-15 18H19C12 39 4 31 4 21z" fill="'+c+'"/><path d="M4 16h40" stroke="#fff" stroke-width="2" opacity=".6"/><rect x="2" y="11" width="9" height="7" rx="2" fill="#fff" opacity=".85"/><rect x="37" y="11" width="9" height="7" rx="2" fill="#fff" opacity=".85"/></svg>';return d};
+  const cnt=(k,max)=>{const v=o[k]||0;return [btn('−',()=>{if(v>0)set(k,v-1)},'neg'),btn('+1',()=>{if(v<max)set(k,v+1)},'big')]};
+  /* sữa bình */
+  const fb=feeds.length?mk('div','tmut','Các cữ: '+feeds.join(' · ')+' ml'):null;
+  const ft=tile('milk','🍼','Sữa bình',tot+' ml · '+feeds.length+' cữ',[],true);
+  const fbw=ft.querySelector('.tbt');
+  [60,90,120,150].forEach(ml=>fbw.appendChild(btn('+'+ml,()=>set('feeds',feeds.concat(ml)),'big')));
+  fbw.appendChild(btn('Khác',()=>{const v=num(window.prompt('Số ml của cữ này?')||'');if(v&&v>0&&v<=500)set('feeds',feeds.concat(Math.round(v)))}));
+  if(feeds.length)fbw.appendChild(btn('Huỷ cữ cuối',()=>set('feeds',feeds.slice(0,-1)),'neg'));
+  if(fb)ft.appendChild(fb);
+  tile('',diaper('#4aa3df'),'Tã ướt',(o.wet||0)+' lần',cnt('wet',20));
+  tile('',diaper('#a9783f'),'Tã có phân',(o.dirty||0)+' lần',cnt('dirty',20));
+  const slp=(k)=>{const v=o[k]||0;return [btn('−',()=>{if(v>0)set(k,Math.max(0,Math.round((v-0.5)*10)/10))},'neg'),btn('+30p',()=>set(k,Math.min(16,Math.round((v+0.5)*10)/10)),'big'),btn('+1g',()=>set(k,Math.min(16,Math.round((v+1)*10)/10)),'big')]};
+  tile('',"💤",'Ngủ ngày',nfh(o.sleepD||0)+' giờ',slp('sleepD'));
+  tile('',"🌙",'Ngủ đêm',nfh(o.sleepN||0)+' giờ',slp('sleepN'));
+  tile('',"🤱",'Bú mẹ trực tiếp',(o.breast||0)+' lần',cnt('breast',20),true);
   /* nhiệt độ */
-  const tr=mk('div','row');tr.appendChild(mk('div','lbl','Nhiệt độ cao nhất (°C)'));
-  const ti=document.createElement('input');ti.type='number';ti.step='0.1';ti.inputMode='decimal';ti.className='inp';ti.style.width='90px';ti.placeholder='37,0';
-  if(o.temp!=null)ti.value=o.temp;
-  ti.addEventListener('change',()=>{const v=num(ti.value);set('temp',v!==null&&v>=34&&v<=43?v:null)});
-  tr.appendChild(ti);body.appendChild(tr);
+  const tt=tile('',"🌡️",'Nhiệt độ cao nhất',o.temp!=null?nf(o.temp)+' °C':'chưa đo',[],true);
+  const tw=tt.querySelector('.tbt');
+  [36.5,37,37.5,38,38.5,39].forEach(v=>tw.appendChild(btn(nf(v),()=>set('temp',o.temp===v?null:v),o.temp===v?'big on':'')));
+  tw.appendChild(btn('Khác',()=>{const v=num(window.prompt('Nhiệt độ (°C)?')||'');if(v!==null&&v>=34&&v<=43)set('temp',v)}));
+  if(o.temp!=null)tw.appendChild(btn('Xoá',()=>set('temp',null),'neg'));
   /* tâm trạng */
-  const mr=mk('div','row');mr.style.flexDirection='column';mr.style.alignItems='stretch';
-  mr.appendChild(mk('div','lbl','Bé hôm nay'));
-  const mc=mk('div','chips');
-  MOODS.forEach(m=>{const b=mk('button','chip'+(o.mood===m[0]?' on':''),m[1]);b.addEventListener('click',()=>set('mood',o.mood===m[0]?null:m[0]));mc.appendChild(b)});
-  mr.appendChild(mc);body.appendChild(mr);
+  const mt=tile('',"🙂",'Bé hôm nay',o.mood?({good:'Vui, khoẻ',ok:'Bình thường',bad:'Quấy, mệt'})[o.mood]:'chưa chọn',[],true);
+  const mw=mt.querySelector('.tbt');
+  [['good','😊','Vui'],['ok','😐','Bình thường'],['bad','😣','Quấy']].forEach(m=>mw.appendChild(btn(m[1]+' '+m[2],()=>set('mood',o.mood===m[0]?null:m[0]),o.mood===m[0]?'big on':'')));
   /* dấu hiệu */
-  const fg=mk('div','row');fg.style.flexDirection='column';fg.style.alignItems='stretch';
-  fg.appendChild(mk('div','lbl','Dấu hiệu bất thường (tích nếu có)'));
-  const grid=mk('div','fl');const cur=o.flags||[];
-  FLAGS.forEach(f=>{
-    const lb=mk('label',cur.indexOf(f[0])>=0?'on':'');
-    const cb=document.createElement('input');cb.type='checkbox';cb.checked=cur.indexOf(f[0])>=0;
-    cb.addEventListener('change',()=>{const n=cur.filter(x=>x!==f[0]);if(cb.checked)n.push(f[0]);set('flags',n)});
-    lb.appendChild(cb);lb.appendChild(document.createTextNode(f[1]));grid.appendChild(lb);
-  });
-  fg.appendChild(grid);body.appendChild(fg);
-  /* sự kiện + ghi chú */
-  const er=mk('div','row');const el1=mk('label');el1.style.display='flex';el1.style.gap='8px';el1.style.alignItems='center';
-  const vc=document.createElement('input');vc.type='checkbox';vc.checked=!!o.vax;vc.style.width='20px';vc.style.height='20px';vc.style.accentColor='var(--acc)';
-  vc.addEventListener('change',()=>set('vax',vc.checked?true:null));
-  el1.appendChild(vc);el1.appendChild(document.createTextNode('Hôm nay có tiêm vắc xin'));er.appendChild(el1);body.appendChild(er);
-  const nr=mk('div','row');const ni=document.createElement('input');ni.type='text';ni.maxLength=140;ni.className='inp';ni.placeholder='Ghi chú ngắn (không bắt buộc)';
+  const FI={fever:'🌡️',spit:'🤮',refuse:'🍼',fuss:'😭',breath:'😮‍💨',cough:'🤧',diarrhea:'💩',blood:'🩸',rash:'🔴',jaundice:'🟡',lethargy:'😴',seizure:'⚡'};
+  const cur=o.flags||[];
+  const gt=tile('warn','⚠️','Dấu hiệu bất thường',cur.length?cur.length+' dấu hiệu':'không có',[],true);
+  const gw=gt.querySelector('.tbt');
+  FLAGS.forEach(f=>{const on=cur.indexOf(f[0])>=0;gw.appendChild(btn((FI[f[0]]||'')+' '+f[1],()=>{const n=cur.filter(x=>x!==f[0]);if(!on)n.push(f[0]);set('flags',n)},on?'flag on':'flag'))});
+  /* tiêm + ghi chú */
+  const xt=tile('',"💉",'Hôm nay có tiêm vắc xin',o.vax?'Có':'Không',[btn(o.vax?'Bỏ đánh dấu':'Có tiêm',()=>set('vax',o.vax?null:true),o.vax?'neg':'big')],true);
+  const nr=mk('div','row');const ni=document.createElement('input');ni.type='text';ni.maxLength=140;ni.className='inp';ni.placeholder='📝 Ghi chú ngắn (không bắt buộc)';
   if(o.note)ni.value=o.note;ni.addEventListener('change',()=>set('note',ni.value.trim()||null));
-  nr.appendChild(ni);body.appendChild(nr);
+  nr.appendChild(ni);nr.style.borderTop='none';body.appendChild(nr);
   renderAlert(o,tot);
   renderInsights();
 }
@@ -879,7 +895,7 @@ function renderAlert(o,tot){
   if(o.sleepD!=null||o.sleepN!=null)lines.push('Tổng ngủ: '+nf(sl)+' giờ.');
   const w=latestWeight(selDay);
   if(tot>0&&w&&!o.breast)lines.push((selDay===iso(T)?'Tính đến lúc này: ':'')+'khoảng '+Math.round(tot/w)+' ml/kg/ngày (theo cân nặng '+nf(w)+' kg). Mức thường gặp ở trẻ uống sữa công thức hoàn toàn khoảng 120–180 ml/kg/ngày.');
-  if(tot>0&&!w)lines.push('Nhập cân nặng ở trên để xem lượng sữa tính theo kg.');
+  if(tot>0&&!w)lines.push('Nhập cân nặng ở tab Nhật ký để xem lượng sữa tính theo kg.');
   const prev=dayGet(iso(addD(pIso(selDay),-1)));
   const pt=(prev.feeds||[]).reduce((x,y)=>x+y,0);
   if(tot>0&&pt>0)lines.push('Hôm trước: '+pt+' ml ('+(tot-pt>=0?'+':'')+(tot-pt)+' ml so với hôm nay).');
