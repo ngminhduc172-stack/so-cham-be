@@ -118,6 +118,7 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
   <h1 id="hName">Sổ chăm bé</h1>
   <span class="age" id="age">…</span>
   <p class="sub"><span id="hBirth"></span> · lịch tiêm, mốc phát triển, nuôi dạy và dấu hiệu cần lo</p>
+  <p class="sub" id="syncSt" style="margin-top:2px;font-size:12px"></p>
 </header>
 
 <nav role="tablist" id="nav">
@@ -347,9 +348,25 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
 
 <script>
 (function(){
+(function(){try{const m=/[#&]s=([A-Za-z0-9_\-+\/=]+)/.exec(location.hash);if(m){const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));if(o&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.url)&&o.key){localStorage.setItem('mt_sync_cfg',JSON.stringify({url:o.url,key:o.key}));localStorage.removeItem('mt_sync_since')}history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
 let BABY=null;try{BABY=JSON.parse(localStorage.getItem('mt_baby')||'null')}catch(e){}
 if(!BABY||!BABY.birth||!/^\d{4}-\d{2}-\d{2}$/.test(BABY.birth)){
   document.querySelector('.wrap').style.display='none';
+  let SCx=null;try{SCx=JSON.parse(localStorage.getItem('mt_sync_cfg')||'null')}catch(e){}
+  if(SCx&&SCx.url&&SCx.key&&!window.__triedRemote){
+    window.__triedRemote=1;
+    const ld=document.createElement('div');ld.className='wrap';ld.innerHTML='<div class="card" style="margin-top:40px"><h2>Đang tải dữ liệu của gia đình…</h2><p class="mut">Cần có mạng trong lần đầu.</p></div>';document.body.insertBefore(ld,document.body.firstChild);
+    fetch(SCx.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SCx.key,since:0,records:[]})}).then(r=>r.json()).then(j=>{
+      const b=j&&j.ok&&(j.records||[]).find(r=>r.id==='baby'&&!r.x);
+      if(b&&b.v&&b.v.birth){localStorage.setItem('mt_baby',JSON.stringify(b.v));location.reload()}else{ld.remove();showSetup()}
+    }).catch(()=>{ld.remove();showSetup()});
+    return;
+  }
+  showSetup();
+  return;
+}
+function showSetup(){
+  {
   const bx=document.createElement('div');bx.className='wrap';
   bx.innerHTML='<div class="card" style="margin-top:40px"><h2>Chào mừng đến Sổ chăm bé</h2><p class="mut">Nhập thông tin bé một lần. Thông tin chỉ lưu trên điện thoại này, không gửi đi đâu.</p><div class="frm" style="grid-template-columns:1fr"><label>Tên bé<input id="sName" type="text" maxlength="60" autocomplete="off"></label><label>Ngày sinh<input id="sBirth" type="date"></label><label>Giờ sinh (không bắt buộc)<input id="sTime" type="time"></label></div><button class="pri" id="sGo">Bắt đầu</button><p class="mut" id="sMsg"></p></div>';
   document.body.insertBefore(bx,document.body.firstChild);
@@ -360,8 +377,9 @@ if(!BABY||!BABY.birth||!/^\d{4}-\d{2}-\d{2}$/.test(BABY.birth)){
     try{localStorage.setItem('mt_baby',JSON.stringify({name:document.getElementById('sName').value.trim(),birth:b,time:document.getElementById('sTime').value}))}catch(e){document.getElementById('sMsg').textContent='Trình duyệt không cho lưu dữ liệu. Hãy tắt chế độ riêng tư rồi thử lại.';return}
     location.reload();
   });
-  return;
+  }
 }
+if(!BABY||!BABY.birth||!/^\d{4}-\d{2}-\d{2}$/.test(BABY.birth))return;
 const BP=BABY.birth.split('-').map(Number);
 const BIRTH=new Date(BP[0],BP[1]-1,BP[2]);
 const DAY=864e5;
@@ -433,7 +451,7 @@ const V=[
 const KEY='mt_vax_done_v1';
 let done={};
 try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){done={}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}schedSync()}
 
 let filter='all';
 const T=today();
@@ -585,7 +603,7 @@ document.getElementById('quick').addEventListener('click',e=>{const b=e.target.c
 const LKEY='mt_log_v1';
 let L={p:{},m:[],d:{}};
 try{const r=JSON.parse(localStorage.getItem(LKEY)||'null');if(r&&typeof r==='object')L=Object.assign({p:{},m:[],d:{}},r)}catch(e){}
-const lsave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}};
+const lsave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}schedSync()};
 const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const pIso=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
 const nf=n=>String(n).replace('.',',');
@@ -661,7 +679,13 @@ $('mAdd').addEventListener('click',()=>{
 /* nhật ký ngày */
 let selDay=iso(T);
 const dayGet=k=>L.d[k]||{};
-function set(k,v){const o=L.d[selDay]||(L.d[selDay]={});if(v===null||v===undefined||(Array.isArray(v)&&!v.length))delete o[k];else o[k]=v;lsave();renderDay();renderWeek()}
+function set(k,v){const o=L.d[selDay]||(L.d[selDay]={});
+  if(k==='feeds'){const old=o.feeds||[],oid=o.fid||[];let nid;
+    if(v&&v.length===old.length+1&&old.every((x,i)=>x===v[i]))nid=oid.concat(newUid());
+    else if(v&&v.length===old.length-1&&v.every((x,i)=>x===old[i]))nid=oid.slice(0,-1);
+    else nid=v?v.map((_,i)=>oid[i]||newUid()):[];
+    if(nid.length)o.fid=nid;else delete o.fid}
+  if(v===null||v===undefined||(Array.isArray(v)&&!v.length))delete o[k];else o[k]=v;lsave();renderDay();renderWeek()}
 const FLAGS=[['fever','Sốt'],['spit','Ọc, nôn nhiều'],['refuse','Bỏ bú, bú kém'],['fuss','Quấy khóc nhiều'],['breath','Thở nhanh, khó thở'],['cough','Ho, nghẹt mũi'],['diarrhea','Tiêu chảy'],['blood','Phân có máu'],['rash','Phát ban, hăm'],['jaundice','Vàng da'],['lethargy','Li bì, khó đánh thức'],['seizure','Co giật, tím tái']];
 const RED=['breath','lethargy','refuse','seizure','blood'];
 const MOODS=[['good','Vui, khoẻ'],['ok','Bình thường'],['bad','Quấy, mệt']];
@@ -911,6 +935,78 @@ $('bRestore').addEventListener('click',()=>{
     renderMeas();renderDay();renderWeek();renderList();renderTodo();$('bMsg').textContent='Đã khôi phục.';
   }catch(e){$('bMsg').textContent='Dữ liệu dán vào không đúng định dạng.'}
 });
+
+
+/* ---- đồng bộ giữa các máy (Google Sheet qua Apps Script) ---- */
+const SK={cfg:'mt_sync_cfg',snap:'mt_sync_snap',meta:'mt_sync_meta',since:'mt_sync_since'};
+const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'?v:d}catch(e){return d}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const SC=jget(SK.cfg,null);
+let SNAP=jget(SK.snap,{}),META=jget(SK.meta,{}),SINCE=+(localStorage.getItem(SK.since)||0)||0;
+const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function ensureFids(){let ch=false;Object.keys(L.d).forEach(day=>{const o=L.d[day];if(!o.feeds||!o.feeds.length){if(o.fid){delete o.fid;ch=true}return}
+  if(!o.fid||o.fid.length!==o.feeds.length){const b=pIso(day).getTime().toString(36);o.fid=o.feeds.map((_,i)=>b+('0'+i.toString(36)).slice(-2)+'L'+i);ch=true}});if(ch)lsave2()}
+function lsave2(){try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}}
+function flatten(){
+  const R={};R.baby=BABY;
+  Object.keys(done).forEach(k=>{R['vx:'+k]=done[k]});
+  Object.keys(L.p).forEach(k=>{R['p:'+k]=L.p[k]});
+  L.m.forEach(r=>{R['m:'+r.d]=r});
+  Object.keys(L.d).forEach(day=>{const o=L.d[day];Object.keys(o).forEach(f=>{
+    if(f==='feeds'||f==='fid')return;R['d:'+day+':'+f]=o[f]});
+    (o.feeds||[]).forEach((ml,i)=>{R['f:'+day+':'+o.fid[i]]=ml})});
+  return R;
+}
+function applyRec(r){
+  const id=r.id,del=!!r.x,v=r.v,p=id.split(':');
+  if(id==='baby'){if(!del&&v&&v.birth&&!localStorage.getItem('mt_baby'))jset('mt_baby',v);return}
+  if(p[0]==='vx'){if(del)delete done[p[1]];else done[p[1]]=v;return}
+  if(p[0]==='p'){if(del)delete L.p[p[1]];else L.p[p[1]]=v;return}
+  if(p[0]==='m'){L.m=L.m.filter(q=>q.d!==p[1]);if(!del)L.m.push(v);return}
+  if(p[0]==='d'){const o=L.d[p[1]]||(L.d[p[1]]={});if(del)delete o[p[2]];else o[p[2]]=v;if(!Object.keys(o).length)delete L.d[p[1]];return}
+  if(p[0]==='f'){const o=L.d[p[1]]||(L.d[p[1]]={});let pr=(o.fid||[]).map((u,i)=>[u,o.feeds[i]]).filter(x=>x[0]!==p[2]);
+    if(!del)pr.push([p[2],v]);pr.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+    if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1])}else{delete o.fid;delete o.feeds}
+    if(!Object.keys(o).length)delete L.d[p[1]]}
+}
+function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t;e.style.color=bad?'#b45309':''}}
+function refreshUi(){
+  document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
+  renderMeas();renderDay();renderWeek();renderList();renderTodo();
+}
+let syncing=false,again=false,syncTimer=null;
+async function doSync(){
+  if(!SC||!SC.url||!SC.key)return;
+  if(syncing){again=true;return}
+  if(!navigator.onLine){syncUi('Chưa có mạng, sẽ đồng bộ sau.',true);return}
+  syncing=true;
+  try{
+    ensureFids();
+    const now=Date.now(),cur=flatten(),out=[];
+    Object.keys(cur).forEach(id=>{const s=JSON.stringify(cur[id]);if(SNAP[id]!==s){META[id]=now;out.push({id:id,v:cur[id],u:now,x:0})}});
+    Object.keys(SNAP).forEach(id=>{if(!(id in cur)){META[id]=now;out.push({id:id,v:null,u:now,x:1})}});
+    const res=await fetch(SC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:SINCE,records:out})});
+    const j=await res.json();
+    if(!j||!j.ok){syncUi(j&&j.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
+    let changed=false;
+    (j.records||[]).forEach(r=>{if(!r||!r.id)return;
+      if((META[r.id]||0)>=r.u)return;
+      applyRec(r);META[r.id]=r.u;changed=true});
+    const after=flatten();SNAP={};Object.keys(after).forEach(id=>{SNAP[id]=JSON.stringify(after[id])});
+    jset(SK.snap,SNAP);jset(SK.meta,META);
+    SINCE=Math.max(0,(j.now||now)-10000);try{localStorage.setItem(SK.since,String(SINCE))}catch(e){}
+    if(changed){lsave2();try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}refreshUi()}
+    const d=new Date();syncUi('Đã đồng bộ lúc '+p2(d.getHours())+':'+p2(d.getMinutes()));
+  }catch(e){syncUi('Chưa đồng bộ được (mất mạng?), dữ liệu vẫn lưu trên máy.',true)}
+  finally{syncing=false;if(again){again=false;schedSync(500)}}
+}
+function schedSync(ms){if(!SC)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,ms==null?1500:ms)}
+if(SC){
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedSync(300)});
+  window.addEventListener('online',()=>schedSync(300));
+  setInterval(()=>{if(!document.hidden)doSync()},30000);
+  syncUi('Đang đồng bộ…');schedSync(500);
+}else syncUi('Chưa bật đồng bộ giữa các máy.');
 
 document.getElementById('aAsk').style.display='none';
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js')}catch(e){}
