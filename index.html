@@ -102,6 +102,11 @@ textarea{width:100%;min-height:92px;border:1px solid var(--line);border-radius:1
 .tb.flag.on{background:#c2410c;border-color:#c2410c;color:#fff}
 .tile.warn{border-color:#f0c9a8}
 .tb:active{transform:scale(.96)}
+.frs{width:100%;margin-top:8px}
+.fr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);justify-content:center;flex-wrap:wrap}
+.fr input[type=time]{font:inherit;font-size:16px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+.fm{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;padding:6px 4px;cursor:pointer}
+.fx{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;font:inherit;font-size:13px;min-height:36px;min-width:36px;padding:2px 10px;cursor:pointer}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .row .lbl{font-size:15px}
 .sb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
@@ -690,7 +695,7 @@ document.getElementById('quick').addEventListener('click',e=>{const b=e.target.c
 
 /* ---- nhật ký ---- */
 const LKEY='mt_log_v1';
-let L={p:{},m:[],d:{},h:{},e:[]};
+let L={p:{},m:[],d:{},h:{},e:[],s:[]};
 try{const r=JSON.parse(localStorage.getItem(LKEY)||'null');if(r&&typeof r==='object')L=Object.assign({p:{},m:[],d:{},h:{},e:[]},r)}catch(e){}
 if(L.p.bw>20)L.p.bw=Math.round(L.p.bw)/1000;
 const lsave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}schedSync()};
@@ -806,7 +811,25 @@ $('mAdd').addEventListener('click',()=>{
 
 /* nhật ký ngày */
 let selDay=iso(T);
-const dayGet=k=>L.d[k]||{};
+const SL=()=>L.s||(L.s=[]);
+const nowHM=()=>{const n=new Date();return p2(n.getHours())+':'+p2(n.getMinutes())};
+const dpart=x=>x.slice(0,10),tpart=x=>x.slice(11,16);
+const toMs=x=>pIso(x.slice(0,10)).getTime()+(+x.slice(11,13))*36e5+(+x.slice(14,16))*6e4;
+const fromMs=ms=>{const d=new Date(ms);return iso(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
+const sDur=r=>Math.max(0,((r.e?toMs(r.e):Date.now())-toMs(r.s))/36e5);
+const fmtH=h=>{const m=Math.round(h*60),a=Math.floor(m/60),b=m%60;return (a?a+' giờ':'')+(a&&b?' ':'')+(b?b+' phút':'')||'0 phút'};
+function sleepAgg(k){let d=0,n=0,c=0;SL().forEach(r=>{if(!r.e||dpart(r.e)!==k)return;const h=sDur(r),hr=+r.s.slice(11,13);if(hr>=6&&hr<19)d+=h;else n+=h;c++});return c?{d:d,n:n,c:c}:null}
+const r1=x=>Math.round(x*10)/10;
+function dayGet(k){const b=L.d[k]||{};const a=sleepAgg(k);if(!a)return b;const o=Object.assign({},b);o.sleepD=r1((b.sleepD||0)+a.d);o.sleepN=r1((b.sleepN||0)+a.n);return o}
+const fcmp=(a,b)=>a[2]<b[2]?-1:a[2]>b[2]?1:a[0]<b[0]?-1:a[0]>b[0]?1:0;
+function fpad(o){const f=o.feeds||(o.feeds=[]);const id=o.fid||(o.fid=[]);while(id.length<f.length)id.push(newUid());id.length=f.length;const t=o.ft||(o.ft=[]);while(t.length<f.length)t.push('');t.length=f.length}
+function fsort(o){if(!(o.feeds||[]).length){delete o.feeds;delete o.fid;delete o.ft;return}fpad(o);const a=o.feeds.map((m,i)=>[o.fid[i],m,o.ft[i]||'']).sort(fcmp);o.fid=a.map(x=>x[0]);o.feeds=a.map(x=>x[1]);if(a.some(x=>x[2]))o.ft=a.map(x=>x[2]);else delete o.ft}
+function feedAdd(ml){const o=L.d[selDay]||(L.d[selDay]={});fpad(o);o.feeds.push(ml);o.fid.push(newUid());o.ft.push(selDay===iso(T)?nowHM():'');fsort(o);lsave();renderDay();renderWeek()}
+function feedEdit(uid,f){const o=L.d[selDay];if(!o)return;fpad(o);const i=o.fid.indexOf(uid);if(i<0)return;
+  if(f.del){o.feeds.splice(i,1);o.fid.splice(i,1);o.ft.splice(i,1)}else{if(f.t!=null)o.ft[i]=f.t;if(f.m!=null)o.feeds[i]=f.m}
+  fsort(o);if(!Object.keys(o).length)delete L.d[selDay];lsave();renderDay();renderWeek()}
+function sleepDo(fn){fn();lsave();renderDay();renderWeek()}
+function sleepEdit(r,t1,t2){if(!r.e){r.s=dpart(r.s)+'T'+t1;return}const an=dpart(r.e);r.e=an+'T'+t2;r.s=(t1<=t2?an:iso(addD(pIso(an),-1)))+'T'+t1}
 function set(k,v){const o=L.d[selDay]||(L.d[selDay]={});
   if(k==='feeds'){const old=o.feeds||[],oid=o.fid||[];let nid;
     if(v&&v.length===old.length+1&&old.every((x,i)=>x===v[i]))nid=oid.concat(newUid());
@@ -845,18 +868,56 @@ function renderDay(){
   const diaper=(c)=>{const d=document.createElement('span');d.innerHTML='<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M4 11h40v10c0 10-8 18-15 18H19C12 39 4 31 4 21z" fill="'+c+'"/><path d="M4 16h40" stroke="#fff" stroke-width="2" opacity=".6"/><rect x="2" y="11" width="9" height="7" rx="2" fill="#fff" opacity=".85"/><rect x="37" y="11" width="9" height="7" rx="2" fill="#fff" opacity=".85"/></svg>';return d};
   const cnt=(k,max)=>{const v=o[k]||0;return [btn('−',()=>{if(v>0)set(k,v-1)},'neg'),btn('+1',()=>{if(v<max)set(k,v+1)},'big')]};
   /* sữa bình */
-  const fb=feeds.length?mk('div','tmut','Các cữ: '+feeds.join(' · ')+' ml'):null;
   const ft=tile('milk','🍼','Sữa bình',tot+' ml · '+feeds.length+' cữ',[],true);
   const fbw=ft.querySelector('.tbt');
-  [60,90,120,150].forEach(ml=>fbw.appendChild(btn('+'+ml,()=>set('feeds',feeds.concat(ml)),'big')));
-  fbw.appendChild(btn('Khác',()=>{const v=num(window.prompt('Số ml của cữ này?')||'');if(v&&v>0&&v<=500)set('feeds',feeds.concat(Math.round(v)))}));
-  if(feeds.length)fbw.appendChild(btn('Huỷ cữ cuối',()=>set('feeds',feeds.slice(0,-1)),'neg'));
-  if(fb)ft.appendChild(fb);
+  const isToday=selDay===iso(T);
+  [60,90,120,150].forEach(ml=>fbw.appendChild(btn('+'+ml,()=>feedAdd(ml),'big')));
+  fbw.appendChild(btn('Khác',()=>{const v=num(window.prompt('Số ml của cữ này?')||'');if(v&&v>0&&v<=500)feedAdd(Math.round(v))}));
+  ft.appendChild(mk('div','tmut',isToday?'Bấm là ghi luôn giờ hiện tại. Cữ ghi muộn thì sửa lại giờ ở dưới.':'Ngày đã qua: bấm ml rồi chọn giờ cho từng cữ ở dưới.'));
+  if(feeds.length){
+    const fr=mk('div','frs');const ids=o.fid||[],ts=o.ft||[];
+    feeds.forEach((ml,i)=>{
+      const row=mk('div','fr');
+      const ti=document.createElement('input');ti.type='time';ti.value=ts[i]||'';ti.setAttribute('aria-label','Giờ cữ sữa');
+      ti.addEventListener('change',()=>feedEdit(ids[i],{t:ti.value||''}));
+      const m=mk('button','fm',ml+' ml');m.type='button';m.addEventListener('click',()=>{const v=num(window.prompt('Sửa số ml',String(ml))||'');if(v&&v>0&&v<=500)feedEdit(ids[i],{m:Math.round(v)})});
+      const x=mk('button','fx','✕');x.type='button';x.setAttribute('aria-label','Xoá cữ này');x.addEventListener('click',()=>feedEdit(ids[i],{del:true}));
+      row.appendChild(ti);row.appendChild(m);row.appendChild(x);fr.appendChild(row)});
+    ft.appendChild(fr);
+    if(isToday){const last=ts.filter(Boolean).pop();if(last){const ms=Date.now()-toMs(selDay+'T'+last);if(ms>=0)ft.appendChild(mk('div','tmut','Cữ gần nhất lúc '+last+' (cách đây '+fmtH(ms/36e5)+').'))}}
+  }
   tile('',diaper('#4aa3df'),'Tã ướt',(o.wet||0)+' lần',cnt('wet',20));
   tile('',diaper('#a9783f'),'Tã có phân',(o.dirty||0)+' lần',cnt('dirty',20));
-  const slp=(k)=>{const v=o[k]||0;return [btn('−',()=>{if(v>0)set(k,Math.max(0,Math.round((v-0.5)*10)/10))},'neg'),btn('+30p',()=>set(k,Math.min(16,Math.round((v+0.5)*10)/10)),'big'),btn('+1g',()=>set(k,Math.min(16,Math.round((v+1)*10)/10)),'big')]};
-  tile('',"💤",'Ngủ ngày',nfh(o.sleepD||0)+' giờ',slp('sleepD'));
-  tile('',"🌙",'Ngủ đêm',nfh(o.sleepN||0)+' giờ',slp('sleepN'));
+  /* giấc ngủ */
+  const mine=SL().filter(r=>r.e&&dpart(r.e)===selDay).sort((x,y)=>x.s<y.s?-1:1);
+  const going=SL().filter(r=>!r.e&&(isToday||dpart(r.s)===selDay));
+  const done_=mine.reduce((q,r)=>q+sDur(r),0);
+  const st=tile('',"💤",'Giấc ngủ',(mine.length||going.length)?fmtH(done_)+' · '+mine.length+' giấc':(((o.sleepD||0)+(o.sleepN||0))?nfh((o.sleepD||0)+(o.sleepN||0))+' giờ (ghi cũ)':'chưa ghi'),[],true);
+  const sw=st.querySelector('.tbt');
+  going.forEach(r=>{
+    sw.appendChild(mk('div','tmut','🌙 Đang ngủ từ '+tpart(r.s)+(dpart(r.s)!==selDay?' ('+dpart(r.s).slice(8)+'/'+dpart(r.s).slice(5,7)+')':'')+' (đã '+fmtH(sDur(r))+')'));
+    sw.appendChild(btn('☀️ Bé dậy rồi',()=>sleepDo(()=>{const n=iso(new Date())+'T'+nowHM();r.e=n<r.s?r.s:n}),'big'));
+    sw.appendChild(btn('Sửa giờ bắt đầu',()=>{const v=window.prompt('Giờ bé bắt đầu ngủ (HH:MM)',tpart(r.s))||'';if(/^\d{1,2}:\d{2}$/.test(v.trim()))sleepDo(()=>sleepEdit(r,p2(+v.trim().split(':')[0])+':'+v.trim().split(':')[1]))}));
+    sw.appendChild(btn('Huỷ',()=>sleepDo(()=>{L.s=SL().filter(q=>q!==r)}),'neg'));
+  });
+  if(isToday&&!going.length)sw.appendChild(btn('😴 Bé bắt đầu ngủ',()=>sleepDo(()=>SL().push({i:newUid(),s:iso(new Date())+'T'+nowHM(),e:''})),'big'));
+  sw.appendChild(btn('＋ Thêm giấc đã qua',()=>sleepDo(()=>{let e,s0;if(isToday){e=iso(new Date())+'T'+nowHM();s0=fromMs(toMs(e)-36e5)}else{e=selDay+'T13:00';s0=selDay+'T12:00'}SL().push({i:newUid(),s:s0,e:e})})));
+  if(mine.length){
+    const fr=mk('div','frs');
+    mine.forEach(r=>{
+      const row=mk('div','fr');
+      const a1=document.createElement('input');a1.type='time';a1.value=tpart(r.s);a1.setAttribute('aria-label','Giờ ngủ');
+      const a2=document.createElement('input');a2.type='time';a2.value=tpart(r.e);a2.setAttribute('aria-label','Giờ dậy');
+      const ch=()=>{if(a1.value&&a2.value)sleepDo(()=>sleepEdit(r,a1.value,a2.value))};a1.addEventListener('change',ch);a2.addEventListener('change',ch);
+      const dur=mk('span','fm',fmtH(sDur(r))+(dpart(r.s)!==dpart(r.e)?' 🌙':''));
+      const x=mk('button','fx','✕');x.type='button';x.setAttribute('aria-label','Xoá giấc ngủ');x.addEventListener('click',()=>sleepDo(()=>{L.s=SL().filter(q=>q!==r)}));
+      row.appendChild(a1);row.appendChild(mk('span',null,'→'));row.appendChild(a2);row.appendChild(dur);row.appendChild(x);fr.appendChild(row)});
+    st.appendChild(fr);
+  }
+  st.appendChild(mk('div','tmut','Giấc ngủ qua đêm tính vào ngày bé thức dậy.'));
+  const raw=L.d[selDay]||{};
+  if(raw.sleepD||raw.sleepN){const lg=mk('div','tmut','Ghi cũ không rõ giờ: ngủ ngày '+nfh(raw.sleepD||0)+' giờ, đêm '+nfh(raw.sleepN||0)+' giờ. ');
+    const bx=mk('button','fx','Xoá ghi cũ');bx.type='button';bx.addEventListener('click',()=>{if(window.confirm('Xoá số giờ ngủ ghi cũ của ngày này?')){delete raw.sleepD;delete raw.sleepN;if(!Object.keys(raw).length)delete L.d[selDay];lsave();renderDay();renderWeek()}});lg.appendChild(bx);st.appendChild(lg)}
   if((L.h&&L.h.feed)!=='formula'||o.breast>0)tile('',"🤱",'Bú mẹ trực tiếp',(o.breast||0)+' lần',cnt('breast',20),true);
   if(ageAt(T).m>=4||o.solid>0)tile('',"🥣",'Ăn dặm',(o.solid||0)+' bữa',cnt('solid',6),true);
   /* nhiệt độ */
@@ -1024,7 +1085,8 @@ function dataForClaude(){
   for(let i=0;i<14;i++){
     const k=iso(addD(T,-i));if(k<iso(BIRTH))break;const o=dayGet(k);if(!Object.keys(o).length)continue;
     const p=[];
-    if(o.feeds&&o.feeds.length)p.push('sữa '+o.feeds.join('+')+'='+dayTot(o)+'ml/'+o.feeds.length+' cữ');
+    if(o.feeds&&o.feeds.length)p.push('sữa '+o.feeds.map((m,i)=>((o.ft||[])[i]?(o.ft[i]+' '):'')+m).join(' + ')+' = '+dayTot(o)+'ml/'+o.feeds.length+' cữ');
+    const ss=SL().filter(r=>r.e&&dpart(r.e)===k).sort((x,y)=>x.s<y.s?-1:1);if(ss.length)p.push('giấc ngủ: '+ss.map(r=>(dpart(r.s)!==dpart(r.e)?dpart(r.s).slice(8)+'/'+dpart(r.s).slice(5,7)+' ':'')+tpart(r.s)+'→'+tpart(r.e)+' ('+fmtH(sDur(r))+')').join(', '));
     if(o.breast!=null)p.push('bú mẹ '+o.breast+' lần');
     if(o.solid!=null)p.push('ăn dặm '+o.solid+' bữa');
     if(o.sleepD!=null||o.sleepN!=null)p.push('ngủ ngày '+(o.sleepD||0)+'h, đêm '+(o.sleepN||0)+'h');
@@ -1158,8 +1220,9 @@ function flatten(){
   Object.keys(L.h).forEach(k=>{R['h:'+k]=L.h[k]});
   L.e.forEach(r=>{R['e:'+r.i]=r});
   Object.keys(L.d).forEach(day=>{const o=L.d[day];Object.keys(o).forEach(f=>{
-    if(f==='feeds'||f==='fid')return;R['d:'+day+':'+f]=o[f]});
-    (o.feeds||[]).forEach((ml,i)=>{R['f:'+day+':'+o.fid[i]]=ml})});
+    if(f==='feeds'||f==='fid'||f==='ft')return;R['d:'+day+':'+f]=o[f]});
+    (o.feeds||[]).forEach((ml,i)=>{const t=(o.ft||[])[i];R['f:'+day+':'+o.fid[i]]=t?{m:ml,t:t}:ml})});
+  SL().forEach(r=>{R['s:'+r.i]={s:r.s,e:r.e||''}});
   return R;
 }
 function applyRec(r){
@@ -1171,9 +1234,11 @@ function applyRec(r){
   if(p[0]==='e'){L.e=L.e.filter(q=>q.i!==p[1]);if(!del)L.e.push(v);return}
   if(p[0]==='m'){L.m=L.m.filter(q=>q.d!==p[1]);if(!del)L.m.push(v);return}
   if(p[0]==='d'){const o=L.d[p[1]]||(L.d[p[1]]={});if(del)delete o[p[2]];else o[p[2]]=v;if(!Object.keys(o).length)delete L.d[p[1]];return}
-  if(p[0]==='f'){const o=L.d[p[1]]||(L.d[p[1]]={});let pr=(o.fid||[]).map((u,i)=>[u,o.feeds[i]]).filter(x=>x[0]!==p[2]);
-    if(!del)pr.push([p[2],v]);pr.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
-    if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1])}else{delete o.fid;delete o.feeds}
+  if(p[0]==='s'){L.s=SL().filter(q=>q.i!==p[1]);if(!del&&v&&v.s)L.s.push({i:p[1],s:v.s,e:v.e||''});return}
+  if(p[0]==='f'){const o=L.d[p[1]]||(L.d[p[1]]={});const ff=o.feeds||[],fd=o.fid||[],fx=o.ft||[];let pr=fd.map((u,i)=>[u,ff[i],fx[i]||'']).filter(x=>x[0]!==p[2]);
+    if(!del){const ob=v&&typeof v==='object';pr.push([p[2],ob?v.m:v,ob?(v.t||''):''])}
+    pr.sort(fcmp);
+    if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1]);if(pr.some(x=>x[2]))o.ft=pr.map(x=>x[2]);else delete o.ft}else{delete o.fid;delete o.feeds;delete o.ft}
     if(!Object.keys(o).length)delete L.d[p[1]]}
 }
 function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t;e.style.color=bad?'#b45309':''}}
@@ -1191,7 +1256,7 @@ async function doSync(){
     ensureFids();
     const now=Date.now(),cur=flatten(),out=[];
     Object.keys(cur).forEach(id=>{const s=JSON.stringify(cur[id]);if(SNAP[id]!==s){META[id]=now;out.push({id:id,v:cur[id],u:now,x:0})}});
-    const KNOWN={baby:1,vx:1,p:1,m:1,d:1,f:1,h:1,e:1};
+    const KNOWN={baby:1,vx:1,p:1,m:1,d:1,f:1,h:1,e:1,s:1};
     const missing=Object.keys(SNAP).filter(id=>!(id in cur));
     const real=missing.filter(id=>KNOWN[id.split(':')[0]]);
     if(real.length>5&&real.length>=Object.keys(SNAP).length*0.6){
