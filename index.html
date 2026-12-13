@@ -145,7 +145,8 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
   <span class="age" id="age">…</span>
   <p class="sub"><span id="hBirth"></span> · lịch tiêm, mốc phát triển, nuôi dạy và dấu hiệu cần lo</p>
   <p class="sub" id="syncSt" style="margin-top:2px;font-size:12px"></p>
-  <button type="button" class="thm" id="thmBtn" aria-label="Đổi giao diện sáng hoặc tối"></button>
+  <button type="button" class="thm" id="thmBtn" aria-label="Đổi giao diện sáng hoặc tối"></button><button type="button" class="thm" id="updBtn">🔄 Cập nhật app</button>
+  <div id="updBar" style="display:none;margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer">Có bản mới. Bấm vào đây để cập nhật.</div>
 </header>
 
 <nav role="tablist" id="nav">
@@ -1295,7 +1296,29 @@ if(SC){
 }
 
 document.getElementById('aAsk').style.display='none';
-try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js')}catch(e){}
+const APP_V='2026-12-14a';
+try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}catch(e){}
+async function hardRefresh(){
+  try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  location.replace(location.pathname+'?u='+Date.now());
+}
+async function checkVer(auto){
+  if(location.protocol==='file:'||!navigator.onLine)return;
+  try{const t=await fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());
+    const m=t.match(/const APP_V='([^']+)'/);
+    if(m&&m[1]!==APP_V){
+      let g='';try{g=sessionStorage.getItem('mt_rl')||''}catch(e){}
+      if(auto&&g!==m[1]){try{sessionStorage.setItem('mt_rl',m[1])}catch(e){}hardRefresh();return}
+      const b=document.getElementById('updBar');if(b)b.style.display='block';
+    }}catch(e){}
+}
+(function(){
+  const b=document.getElementById('updBtn');if(b)b.addEventListener('click',()=>{b.textContent='Đang cập nhật…';hardRefresh()});
+  const u=document.getElementById('updBar');if(u)u.addEventListener('click',()=>{u.textContent='Đang cập nhật…';hardRefresh()});
+  checkVer(true);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer(true)});
+})();
 renderTodo();renderList();renderMeas();renderHealth();renderPhotos();renderDay();renderWeek();
 })();
 
