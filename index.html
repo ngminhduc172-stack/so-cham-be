@@ -830,7 +830,7 @@ function feedEdit(uid,f){const o=L.d[selDay];if(!o)return;fpad(o);const i=o.fid.
   if(f.del){o.feeds.splice(i,1);o.fid.splice(i,1);o.ft.splice(i,1)}else{if(f.t!=null)o.ft[i]=f.t;if(f.m!=null)o.feeds[i]=f.m}
   fsort(o);if(!Object.keys(o).length)delete L.d[selDay];lsave();renderDay();renderWeek()}
 function sleepDo(fn){fn();lsave();renderDay();renderWeek()}
-function sleepEdit(r,t1,t2){if(!r.e){r.s=dpart(r.s)+'T'+t1;return}const an=dpart(r.e);r.e=an+'T'+t2;r.s=(t1<=t2?an:iso(addD(pIso(an),-1)))+'T'+t1}
+function sleepEdit(r,t1,t2){if(!r.e){let c=dpart(r.s)+'T'+t1;if(toMs(c)>Date.now())c=iso(addD(pIso(dpart(c)),-1))+'T'+t1;r.s=c;return}const an=dpart(r.e);r.e=an+'T'+t2;r.s=(t1<=t2?an:iso(addD(pIso(an),-1)))+'T'+t1}
 function set(k,v){const o=L.d[selDay]||(L.d[selDay]={});
   if(k==='feeds'){const old=o.feeds||[],oid=o.fid||[];let nid;
     if(v&&v.length===old.length+1&&old.every((x,i)=>x===v[i]))nid=oid.concat(newUid());
@@ -898,7 +898,9 @@ function renderDay(){
   going.forEach(r=>{
     sw.appendChild(mk('div','tmut','🌙 Đang ngủ từ '+tpart(r.s)+(dpart(r.s)!==selDay?' ('+dpart(r.s).slice(8)+'/'+dpart(r.s).slice(5,7)+')':'')+' (đã '+fmtH(sDur(r))+')'));
     sw.appendChild(btn('☀️ Bé dậy rồi',()=>sleepDo(()=>{const n=iso(new Date())+'T'+nowHM();r.e=n<r.s?r.s:n}),'big'));
-    sw.appendChild(btn('Sửa giờ bắt đầu',()=>{const v=window.prompt('Giờ bé bắt đầu ngủ (HH:MM)',tpart(r.s))||'';if(/^\d{1,2}:\d{2}$/.test(v.trim()))sleepDo(()=>sleepEdit(r,p2(+v.trim().split(':')[0])+':'+v.trim().split(':')[1]))}));
+    {const row=mk('div','fr');row.appendChild(mk('span',null,'Bắt đầu ngủ lúc'));
+      const ti=document.createElement('input');ti.type='time';ti.value=tpart(r.s);ti.setAttribute('aria-label','Giờ bắt đầu ngủ');
+      ti.addEventListener('change',()=>{if(ti.value)sleepDo(()=>sleepEdit(r,ti.value))});row.appendChild(ti);sw.appendChild(row)}
     sw.appendChild(btn('Huỷ',()=>sleepDo(()=>{L.s=SL().filter(q=>q!==r)}),'neg'));
   });
   if(isToday&&!going.length)sw.appendChild(btn('😴 Bé bắt đầu ngủ',()=>sleepDo(()=>SL().push({i:newUid(),s:iso(new Date())+'T'+nowHM(),e:''})),'big'));
@@ -1296,7 +1298,7 @@ if(SC){
 }
 
 document.getElementById('aAsk').style.display='none';
-const APP_V='2026-12-14a';
+const APP_V='2026-12-14b';
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}catch(e){}
 async function hardRefresh(){
   try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
