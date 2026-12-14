@@ -1251,6 +1251,7 @@ function refreshUi(){
   renderMeas();renderHealth();renderDay();renderWeek();renderList();renderTodo();
 }
 let syncing=false,again=false,syncTimer=null;
+let RESYNC=false;try{RESYNC=!!SC&&localStorage.getItem('mt_rs')!=='2'}catch(e){}
 async function doSync(){
   if(!SC||!SC.url||!SC.key)return;
   if(syncing){again=true;return}
@@ -1258,6 +1259,22 @@ async function doSync(){
   syncing=true;
   try{
     ensureFids();
+    if(RESYNC){
+      /* đối chiếu đầy đủ: lấy toàn bộ từ máy chủ, giữ lại thay đổi chưa gửi trên máy, đẩy phần chỉ có trên máy */
+      const r0=await fetch(SC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:0,records:[]})}).then(x=>x.json());
+      if(!r0||!r0.ok){syncUi(r0&&r0.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
+      const before=flatten(),srv={};(r0.records||[]).forEach(r=>{if(r&&r.id)srv[r.id]=r});
+      const KN0={baby:1,vx:1,p:1,m:1,d:1,f:1,h:1,e:1,s:1};
+      const oldS=SNAP,pendS={};
+      Object.keys(srv).forEach(id=>{
+        if(!KN0[id.split(':')[0]])return;
+        if((id in before)&&oldS[id]!==JSON.stringify(before[id])){pendS[id]=1;return}
+        applyRec(srv[id]);META[id]=srv[id].u});
+      const aft=flatten();SNAP={};
+      Object.keys(aft).forEach(id=>{if(!srv[id]||srv[id].x)return;if(pendS[id]){if(oldS[id]!==undefined)SNAP[id]=oldS[id]}else SNAP[id]=JSON.stringify(aft[id])});
+      lsave2();try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}refreshUi();
+      SINCE=0;RESYNC=false;try{localStorage.setItem('mt_rs','2')}catch(e){}
+    }
     const now=Date.now(),cur=flatten(),out=[];
     Object.keys(cur).forEach(id=>{const s=JSON.stringify(cur[id]);if(SNAP[id]!==s){META[id]=now;out.push({id:id,v:cur[id],u:now,x:0})}});
     const KNOWN={baby:1,vx:1,p:1,m:1,d:1,f:1,h:1,e:1,s:1};
@@ -1275,6 +1292,7 @@ async function doSync(){
     if(!j||!j.ok){syncUi(j&&j.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
     let changed=false;
     (j.records||[]).forEach(r=>{if(!r||!r.id)return;
+      if(!KNOWN[r.id.split(':')[0]])return;
       if((META[r.id]||0)>=r.u)return;
       applyRec(r);META[r.id]=r.u;changed=true});
     const after=flatten();SNAP={};Object.keys(after).forEach(id=>{SNAP[id]=JSON.stringify(after[id])});
@@ -1299,7 +1317,7 @@ if(SC){
 }
 
 document.getElementById('aAsk').style.display='none';
-const APP_V='2026-12-14c';
+const APP_V='2026-12-14d';
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}catch(e){}
 async function hardRefresh(){
   try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
@@ -1331,7 +1349,7 @@ async function checkVer(auto){
     const end=async()=>{if(y0===null||busy)return;const go=dy>90;y0=null;
       if(!go){set('',false);return}
       busy=true;set('Đang cập nhật…',true);
-      try{if(typeof doSync==='function')await Promise.race([doSync(),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+      try{if(typeof doSync==='function'){RESYNC=!!SC;await Promise.race([doSync(),new Promise(r=>setTimeout(r,6000))])}}catch(e){}
       hardRefresh()};
     document.addEventListener('touchend',end);document.addEventListener('touchcancel',()=>{y0=null;set('',false)});
   })();
