@@ -112,6 +112,11 @@ textarea{width:100%;min-height:92px;border:1px solid var(--line);border-radius:1
 .fr.sl .fm{padding:6px 2px;white-space:nowrap;font-size:15px}
 .fr.sl .fx{min-width:34px;padding:2px 6px}
 .fm{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;padding:6px 4px;cursor:pointer}
+#undoBar{position:fixed;left:12px;right:12px;bottom:16px;z-index:50;display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:#222;color:#fff;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+#undoBar.on{display:flex}
+#undoBar button{background:none;border:0;color:#8fd0ff;font:inherit;font-weight:700;padding:6px 8px;cursor:pointer}
+details.trash{margin:8px 12px;font-size:14px}
+details.trash summary{cursor:pointer;color:var(--mut);padding:6px 0}
 .fx{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;font:inherit;font-size:13px;min-height:36px;min-width:36px;padding:2px 10px;cursor:pointer}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .row .lbl{font-size:15px}
@@ -835,9 +840,23 @@ function fpad(o){const f=o.feeds||(o.feeds=[]);const id=o.fid||(o.fid=[]);while(
 function fsort(o){if(!(o.feeds||[]).length){delete o.feeds;delete o.fid;delete o.ft;return}fpad(o);const a=o.feeds.map((m,i)=>[o.fid[i],m,o.ft[i]||'']).sort(fcmp);o.fid=a.map(x=>x[0]);o.feeds=a.map(x=>x[1]);if(a.some(x=>x[2]))o.ft=a.map(x=>x[2]);else delete o.ft}
 function feedAdd(ml){const o=L.d[selDay]||(L.d[selDay]={});fpad(o);o.feeds.push(ml);o.fid.push(newUid());o.ft.push(selDay===iso(T)?nowHM():'');fsort(o);lsave();renderDay();renderWeek()}
 function feedEdit(uid,f){const o=L.d[selDay];if(!o)return;fpad(o);const i=o.fid.indexOf(uid);if(i<0)return;
-  if(f.del){o.feeds.splice(i,1);o.fid.splice(i,1);o.ft.splice(i,1)}else{if(f.t!=null)o.ft[i]=f.t;if(f.m!=null)o.feeds[i]=f.m}
+  if(f.del){trAdd({k:'f',day:selDay,m:o.feeds[i],t:o.ft[i]||''});o.feeds.splice(i,1);o.fid.splice(i,1);o.ft.splice(i,1)}else{if(f.t!=null)o.ft[i]=f.t;if(f.m!=null)o.feeds[i]=f.m}
   fsort(o);if(!Object.keys(o).length)delete L.d[selDay];lsave();renderDay();renderWeek()}
 function sleepDo(fn){fn();lsave();renderDay();renderWeek()}
+/* thùng rác cục bộ + hoàn tác */
+function trGet(){try{const a=JSON.parse(localStorage.getItem('mt_trash')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function trSet(a){try{localStorage.setItem('mt_trash',JSON.stringify(a.slice(-40)))}catch(e){}}
+function trAdd(it){it.at=Date.now();const lim=Date.now()-14*864e5;const a=trGet().filter(x=>x.at>lim);a.push(it);trSet(a);toastUndo(it)}
+function trDesc(it){if(it.k==='f')return '🍼 '+it.day.slice(8)+'/'+it.day.slice(5,7)+' '+(it.t||'--:--')+' · '+it.m+' ml';const r=it.r;return '💤 '+dpart(r.s).slice(8)+'/'+dpart(r.s).slice(5,7)+' '+tpart(r.s)+' → '+(r.e?tpart(r.e):'chưa dậy')}
+function trRestore(it){
+  if(it.k==='f'){const o=L.d[it.day]||(L.d[it.day]={});fpad(o);o.feeds.push(it.m);o.fid.push(newUid());o.ft.push(it.t||'');fsort(o)}
+  else{SL().push({i:newUid(),s:it.r.s,e:it.r.e||''})}
+  trSet(trGet().filter(x=>x.at!==it.at));lsave();renderDay();renderWeek()}
+let toastT=0;
+function toastUndo(it){let t=document.getElementById('undoBar');if(!t){t=mk('div');t.id='undoBar';document.body.appendChild(t)}
+  t.textContent='';t.className='on';t.appendChild(mk('span',null,'Đã xoá '+trDesc(it)));
+  const b=mk('button',null,'Hoàn tác');b.type='button';b.addEventListener('click',()=>{clearTimeout(toastT);t.className='';trRestore(it)});t.appendChild(b);
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.className=''},10000)}
 function sleepEdit(r,t1,t2){if(!r.e){let c=dpart(r.s)+'T'+t1;if(toMs(c)>Date.now())c=iso(addD(pIso(dpart(c)),-1))+'T'+t1;r.s=c;return}const an=dpart(r.e);r.e=an+'T'+t2;r.s=(t1<=t2?an:iso(addD(pIso(an),-1)))+'T'+t1}
 function set(k,v){const o=L.d[selDay]||(L.d[selDay]={});
   if(k==='feeds'){const old=o.feeds||[],oid=o.fid||[];let nid;
@@ -914,7 +933,7 @@ function renderDay(){
       te.addEventListener('change',()=>{if(!te.value)return;let c=iso(new Date())+'T'+te.value;if(c>fromMs(Date.now()))c=iso(addD(pIso(iso(new Date())),-1))+'T'+te.value;
         if(c<=r.s){window.alert('Giờ dậy phải sau giờ bắt đầu ngủ ('+tpart(r.s)+').');renderDay();return}sleepDo(()=>{r.e=c})});row.appendChild(te);sw.appendChild(row)}
     if(sDur(r)>8)sw.appendChild(mk('div','tmut','⚠️ Đã hơn 8 giờ. Có thể quên bấm "Bé dậy rồi": hãy chọn giờ dậy ở trên, hoặc bấm Huỷ nếu ghi nhầm.'));
-    sw.appendChild(btn('Huỷ',()=>sleepDo(()=>{L.s=SL().filter(q=>q!==r)}),'neg'));
+    sw.appendChild(btn('Huỷ',()=>sleepDo(()=>{trAdd({k:'s',r:{s:r.s,e:r.e||''}});L.s=SL().filter(q=>q!==r)}),'neg'));
   });
   if(isToday&&!going.length)sw.appendChild(btn('😴 Bé bắt đầu ngủ',()=>sleepDo(()=>SL().push({i:newUid(),s:iso(new Date())+'T'+nowHM(),e:''})),'big'));
   if(!slAdd)sw.appendChild(btn('＋ Thêm giấc đã qua',()=>{slAdd=true;renderDay()}));
@@ -933,7 +952,7 @@ function renderDay(){
       const a2=document.createElement('input');a2.type='time';a2.value=tpart(r.e);a2.setAttribute('aria-label','Giờ dậy');
       const ch=()=>{if(a1.value&&a2.value)sleepDo(()=>sleepEdit(r,a1.value,a2.value))};a1.addEventListener('change',ch);a2.addEventListener('change',ch);
       const dur=mk('span','fm',fmtS(sDur(r))+(dpart(r.s)!==dpart(r.e)?'🌙':''));
-      const x=mk('button','fx','✕');x.type='button';x.setAttribute('aria-label','Xoá giấc ngủ');x.addEventListener('click',()=>sleepDo(()=>{L.s=SL().filter(q=>q!==r)}));
+      const x=mk('button','fx','✕');x.type='button';x.setAttribute('aria-label','Xoá giấc ngủ');x.addEventListener('click',()=>sleepDo(()=>{trAdd({k:'s',r:{s:r.s,e:r.e||''}});L.s=SL().filter(q=>q!==r)}));
       row.appendChild(a1);row.appendChild(mk('span',null,'→'));row.appendChild(a2);row.appendChild(dur);row.appendChild(x);fr.appendChild(row)});
     st.appendChild(fr);
   }
@@ -964,6 +983,10 @@ function renderDay(){
   const nr=mk('div','row');const ni=document.createElement('input');ni.type='text';ni.maxLength=140;ni.className='inp';ni.placeholder='📝 Ghi chú ngắn (không bắt buộc)';
   if(o.note)ni.value=o.note;ni.addEventListener('change',()=>set('note',ni.value.trim()||null));
   nr.appendChild(ni);nr.style.borderTop='none';body.appendChild(nr);
+  const tr=trGet().slice().reverse();
+  if(tr.length){const dt=document.createElement('details');dt.className='trash';dt.appendChild(mk('summary',null,'🗑️ Đã xoá gần đây ('+tr.length+')'));
+    tr.forEach(it=>{const rw=mk('div','fr sl');rw.appendChild(mk('span','tmut',trDesc(it)));const b=mk('button','fx','Khôi phục');b.type='button';b.addEventListener('click',()=>trRestore(it));rw.appendChild(b);dt.appendChild(rw)});
+    dt.appendChild(mk('div','tmut','Chỉ lưu trên máy này, giữ tối đa 14 ngày.'));body.appendChild(dt)}
   renderAlert(o,tot);
   renderInsights();
 }
@@ -1270,6 +1293,8 @@ function refreshUi(){
   renderMeas();renderHealth();renderDay();renderWeek();renderList();renderTodo();
 }
 let syncing=false,again=false,syncTimer=null;
+let OFF=0,pendUi=false;
+const isEditing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
 let RESYNC=false;try{RESYNC=!!SC&&localStorage.getItem('mt_rs')!=='2'}catch(e){}
 async function doSync(){
   if(!SC||!SC.url||!SC.key)return;
@@ -1294,7 +1319,7 @@ async function doSync(){
       lsave2();try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}refreshUi();
       SINCE=0;RESYNC=false;try{localStorage.setItem('mt_rs','2')}catch(e){}
     }
-    const now=Date.now(),cur=flatten(),out=[];
+    const now=Date.now()+OFF,cur=flatten(),out=[];
     Object.keys(cur).forEach(id=>{const s=JSON.stringify(cur[id]);if(SNAP[id]!==s){META[id]=now;out.push({id:id,v:cur[id],u:now,x:0})}});
     const KNOWN={baby:1,vx:1,p:1,m:1,d:1,f:1,h:1,e:1,s:1};
     const missing=Object.keys(SNAP).filter(id=>!(id in cur));
@@ -1308,6 +1333,7 @@ async function doSync(){
     }
     const res=await fetch(SC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:SINCE,records:out})});
     const j=await res.json();
+    if(j&&j.now)OFF=j.now-Date.now();
     if(!j||!j.ok){syncUi(j&&j.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
     let changed=false;
     (j.records||[]).forEach(r=>{if(!r||!r.id)return;
@@ -1317,7 +1343,7 @@ async function doSync(){
     const after=flatten();SNAP={};Object.keys(after).forEach(id=>{SNAP[id]=JSON.stringify(after[id])});
     jset(SK.snap,SNAP);jset(SK.meta,META);
     SINCE=Math.max(0,(j.now||now)-10000);try{localStorage.setItem(SK.since,String(SINCE))}catch(e){}
-    if(changed){lsave2();try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}refreshUi()}
+    if(changed){lsave2();try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}if(isEditing())pendUi=true;else refreshUi()}
     const d=new Date();syncUi('Đã đồng bộ lúc '+p2(d.getHours())+':'+p2(d.getMinutes()));
   }catch(e){syncUi('Chưa đồng bộ được (mất mạng?), dữ liệu vẫn lưu trên máy.',true)}
   finally{syncing=false;if(again){again=false;schedSync(500)}}
@@ -1325,8 +1351,10 @@ async function doSync(){
 function schedSync(ms){if(!SC)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,ms==null?1500:ms)}
 if(SC){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedSync(300)});
+  window.addEventListener('focus',()=>schedSync(300));window.addEventListener('pageshow',()=>schedSync(300));
   window.addEventListener('online',()=>schedSync(300));
-  setInterval(()=>{if(!document.hidden)doSync()},30000);
+  document.addEventListener('focusout',()=>{if(pendUi)setTimeout(()=>{if(pendUi&&!isEditing()){pendUi=false;refreshUi()}},400)});
+
   syncUi('Đang đồng bộ…');schedSync(500);
 }else{
   syncUi('Chưa bật đồng bộ giữa các máy. Bấm vào đây để dán link gia đình.',true);
@@ -1336,7 +1364,7 @@ if(SC){
 }
 
 document.getElementById('aAsk').style.display='none';
-const APP_V='2026-12-14e';
+const APP_V='2026-12-15a';
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}catch(e){}
 async function hardRefresh(){
   try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
