@@ -880,7 +880,16 @@ function stepper(k,label,step,max){
   pl.addEventListener('click',()=>set(k,Math.min(max,rd((v||0)+step))));
   c.appendChild(mi);c.appendChild(sv);c.appendChild(pl);r.appendChild(c);return r;
 }
+function seedHear(){
+  if(L.h.hseed)return;
+  const has=i=>L.e.some(e=>e.i===i);
+  if(!has('hear1'))L.e.push({i:'hear1',d:'2026-11-22',t:'Thính lực: đo âm ốc tai (OAE) đều cho kết quả không đạt ở cả 3 lần: lúc 3 ngày tuổi và 7 ngày tuổi (tại phụ sản), lúc 1 tháng 10 ngày tuổi (tại Trung tâm trợ thính Tâm An, Thái Bình). Trung tâm tư vấn tai ngoài và tai giữa bình thường, vấn đề nằm ở tai trong; hẹn đo OAE lại sau 1 tháng và nếu vẫn không đạt thì đo sâu hơn. Gia đình chưa đưa bé đi đo lại (quá hạn hẹn).'});
+  if(!has('hear2'))L.e.push({i:'hear2',d:'2026-12-16',t:'Thính lực, quan sát của bố mẹ: bé vẫn giật mình khi nói to, vỗ tay hoặc có tiếng động đột ngột, khá thường xuyên (chưa loại trừ trùng hợp); bé chơi, có vẻ hóng chuyện và cười với bố mẹ. Bé sinh mổ. Mức độ nghe kém nếu có chưa được xác định. Cần đo thính lực chẩn đoán (ABR) sớm.'});
+  const dx=L.h.dx||'';if(dx.indexOf('OAE')<0)L.h.dx=(dx?dx+' ':'')+'Sàng lọc thính lực OAE không đạt 3 lần (3 ngày, 7 ngày, 1 tháng 10 ngày), chưa có chẩn đoán xác định.';
+  L.h.hseed='1';lsave();
+}
 function renderDay(){
+  seedHear();
   $('dD').value=selDay;$('dD').max=iso(T);$('dNext').disabled=selDay>=iso(T);
   const o=dayGet(selDay),body=$('dBody');body.textContent='';
   const feeds=o.feeds||[];const tot=feeds.reduce((a,b)=>a+b,0);
@@ -894,7 +903,8 @@ function renderDay(){
   };
   const btn=(txt,fn,cls)=>{const b=mk('button','tb'+(cls?' '+cls:''),txt);b.type='button';b.addEventListener('click',fn);return b};
   const diaper=(c)=>{const d=document.createElement('span');d.innerHTML='<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M4 11h40v10c0 10-8 18-15 18H19C12 39 4 31 4 21z" fill="'+c+'"/><path d="M4 16h40" stroke="#fff" stroke-width="2" opacity=".6"/><rect x="2" y="11" width="9" height="7" rx="2" fill="#fff" opacity=".85"/><rect x="37" y="11" width="9" height="7" rx="2" fill="#fff" opacity=".85"/></svg>';return d};
-  const cnt=(k,max)=>{const v=o[k]||0;return [btn('−',()=>{if(v>0)set(k,v-1)},'neg'),btn('+1',()=>{if(v<max)set(k,v+1)},'big')]};
+  const cnt=(k,max)=>{const v=o[k]||0;return [btn('−',()=>{if(v>0){if(v-1<=0&&L.d[selDay])delete L.d[selDay][k+'T'];set(k,v-1)}},'neg'),btn('+1',()=>{if(v<max){const r=L.d[selDay]||(L.d[selDay]={});if(k==='wet'||k==='dirty'){if(selDay===iso(T))r[k+'T']=nowHM();else delete r[k+'T']}set(k,v+1)}},'big')]};
+  const lastT=k=>(selDay===iso(T)&&o[k+'T']&&(o[k]||0)>0)?'Gần nhất lúc '+o[k+'T']:'';
   /* sữa bình */
   const ft=tile('milk','🍼','Sữa bình',tot+' ml · '+feeds.length+' cữ',[],true);
   const fbw=ft.querySelector('.tbt');
@@ -914,8 +924,8 @@ function renderDay(){
     ft.appendChild(fr);
     if(isToday){const last=ts.filter(Boolean).pop();if(last){const ms=Date.now()-toMs(selDay+'T'+last);if(ms>=0)ft.appendChild(mk('div','tmut','Cữ gần nhất lúc '+last+' (cách đây '+fmtH(ms/36e5)+').'))}}
   }
-  tile('',diaper('#4aa3df'),'Tã ướt',(o.wet||0)+' lần',cnt('wet',20));
-  tile('',diaper('#a9783f'),'Tã có phân',(o.dirty||0)+' lần',cnt('dirty',20));
+  {const t1=tile('',diaper('#4aa3df'),'Tã ướt',(o.wet||0)+' lần',cnt('wet',20));const l1=lastT('wet');if(l1)t1.appendChild(mk('div','tmut',l1))}
+  {const t2=tile('',diaper('#a9783f'),'Tã có phân',(o.dirty||0)+' lần',cnt('dirty',20));const l2=lastT('dirty');if(l2)t2.appendChild(mk('div','tmut',l2))}
   /* giấc ngủ */
   const mine=SL().filter(r=>r.e&&dpart(r.e)===selDay).sort((x,y)=>x.s<y.s?-1:1);
   const going=SL().filter(r=>!r.e&&(isToday||dpart(r.s)===selDay));
@@ -993,6 +1003,9 @@ function renderDay(){
 function renderAlert(o,tot){
   const box=$('dAlert'),sum=$('dSum');box.textContent='';sum.textContent='';
   const a=ageAt(pIso(selDay));const flags=o.flags||[];
+  if(L.h.hseed&&L.h.hear!=='done'){const dd=new Date(BIRTH);dd.setMonth(dd.getMonth()+3);const dl=Math.round((dd-T)/864e5);
+    const hb=mk('div','bn w','👂 Thính lực: sàng lọc OAE không đạt 3 lần, chưa có chẩn đoán. Nên đo thính lực chẩn đoán (ABR) sớm, tốt nhất trước khi bé tròn 3 tháng ('+p2(dd.getDate())+'/'+p2(dd.getMonth()+1)+'/'+dd.getFullYear()+(dl>=0?', còn '+dl+' ngày':', đã quá hạn '+(-dl)+' ngày')+'). ');
+    const hbtn=mk('button','fx','Đã có kết quả, tắt nhắc');hbtn.type='button';hbtn.addEventListener('click',()=>{if(window.confirm('Tắt nhắc về thính lực?')){L.h.hear='done';lsave();renderDay()}});hb.appendChild(hbtn);box.appendChild(hb)}
   const redHit=flags.filter(f=>RED.indexOf(f)>=0);
   const feverNow=(o.temp!=null&&o.temp>=38)||flags.indexOf('fever')>=0;
   if(redHit.length||(feverNow&&a.m<3)){
@@ -1090,7 +1103,11 @@ function insights(){
     haveData=true;const a=avg(wt.map(x=>x.o.wet));
     if(a>=6)push('g','Tã ướt','Trung bình '+nf(Math.round(a*10)/10)+' lần/ngày, đủ nước theo mức thường gặp (từ 6 lần trở lên).');
     else if(a>=4)push('i','Tã ướt','Trung bình '+nf(Math.round(a*10)/10)+' lần/ngày, hơi ít. Nếu bé vui, bú tốt và tăng cân thì thường vẫn ổn; hãy kiểm tra ghi đủ chưa.');
-    else push('w','Tã ướt','Trung bình chỉ '+nf(Math.round(a*10)/10)+' lần/ngày, ít hơn mức cần. Có thể bé chưa đủ sữa hoặc mất nước, nên gọi bác sĩ sớm.'+sfx);
+    else{const rc=wt.slice(0,3).map(x=>x.o.wet),ra=avg(rc),td=(L.d[iso(T)]||{}).wet;
+      const list=wt.slice(0,7).map(x=>x.o.wet).join(', ');
+      const base='Trung bình '+nf(Math.round(a*10)/10)+' lần/ngày trong '+wt.length+' ngày gần nhất ('+list+', từ hôm qua lùi về trước)'+(td!=null?'; hôm nay đến giờ đã '+td+' lần':'')+'. ';
+      if(ra>=4||(td!=null&&td>=4&&ra>=3))push('i','Tã ướt',base+'Các ngày xa hơn có vẻ ghi thiếu (số thấp có thể do chưa ghi đủ, không hẳn bé ít đi tiểu). Hãy ghi đủ vài ngày nữa rồi xem lại; nếu bé vui, bú tốt, tăng cân thì thường ổn.');
+      else push('w','Tã ướt',base+'Thấp hơn mức cần (từ 6 lần/ngày). Nếu ghi đã đủ, có thể bé chưa đủ sữa hoặc mất nước, nên gọi bác sĩ sớm.'+sfx)}
   }
   /* ngủ */
   const sl=days.filter(x=>x.o.sleepD!=null||x.o.sleepN!=null);
@@ -1287,7 +1304,8 @@ function applyRec(r){
     if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1]);if(pr.some(x=>x[2]))o.ft=pr.map(x=>x[2]);else delete o.ft}else{delete o.fid;delete o.feeds;delete o.ft}
     if(!Object.keys(o).length)delete L.d[p[1]]}
 }
-function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t;e.style.color=bad?'#b45309':''}}
+const APP_V='2026-12-16b';
+function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t+' · bản '+APP_V.slice(5);e.style.color=bad?'#b45309':''}}
 function refreshUi(){
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
   renderMeas();renderHealth();renderDay();renderWeek();renderList();renderTodo();
@@ -1305,7 +1323,7 @@ async function doSync(){
     ensureFids();
     if(RESYNC){
       /* đối chiếu đầy đủ: lấy toàn bộ từ máy chủ, giữ lại thay đổi chưa gửi trên máy, đẩy phần chỉ có trên máy */
-      const r0=await fetch(SC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:0,records:[]})}).then(x=>x.json());
+      const r0=await fetch(SC.url,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:0,records:[]})}).then(x=>x.json());
       if(!r0||!r0.ok){syncUi(r0&&r0.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
       const before=flatten(),srv={};(r0.records||[]).forEach(r=>{if(r&&r.id)srv[r.id]=r});
       const KN0={baby:1,vx:1,p:1,m:1,d:1,f:1,h:1,e:1,s:1};
@@ -1331,7 +1349,7 @@ async function doSync(){
       real.forEach(id=>{META[id]=now;out.push({id:id,v:null,u:now,x:1})});
       missing.forEach(id=>{if(!KNOWN[id.split(':')[0]])delete SNAP[id]});
     }
-    const res=await fetch(SC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:SINCE,records:out})});
+    const res=await fetch(SC.url,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SC.key,since:0,records:out})});
     const j=await res.json();
     if(j&&j.now)OFF=j.now-Date.now();
     if(!j||!j.ok){syncUi(j&&j.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
@@ -1342,10 +1360,10 @@ async function doSync(){
       applyRec(r);META[r.id]=r.u;changed=true});
     const after=flatten();SNAP={};Object.keys(after).forEach(id=>{SNAP[id]=JSON.stringify(after[id])});
     jset(SK.snap,SNAP);jset(SK.meta,META);
-    SINCE=Math.max(0,(j.now||now)-10000);try{localStorage.setItem(SK.since,String(SINCE))}catch(e){}
+    SINCE=0;try{localStorage.setItem(SK.since,'0')}catch(e){}
     if(changed){lsave2();try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}if(isEditing())pendUi=true;else refreshUi()}
-    const d=new Date();syncUi('Đã đồng bộ lúc '+p2(d.getHours())+':'+p2(d.getMinutes()));
-  }catch(e){syncUi('Chưa đồng bộ được (mất mạng?), dữ liệu vẫn lưu trên máy.',true)}
+    const d=new Date();syncUi('Đã đồng bộ lúc '+p2(d.getHours())+':'+p2(d.getMinutes())+' (nhận '+(j.records||[]).length+(changed?', có dữ liệu mới':'')+')');
+  }catch(e){syncUi('Chưa đồng bộ được ('+String(e&&e.message||e).slice(0,60)+'), dữ liệu vẫn lưu trên máy.',true)}
   finally{syncing=false;if(again){again=false;schedSync(500)}}
 }
 function schedSync(ms){if(!SC)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,ms==null?1500:ms)}
@@ -1364,7 +1382,7 @@ if(SC){
 }
 
 document.getElementById('aAsk').style.display='none';
-const APP_V='2026-12-15a';
+
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}catch(e){}
 async function hardRefresh(){
   try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
