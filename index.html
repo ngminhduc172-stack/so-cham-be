@@ -1304,7 +1304,7 @@ function applyRec(r){
     if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1]);if(pr.some(x=>x[2]))o.ft=pr.map(x=>x[2]);else delete o.ft}else{delete o.fid;delete o.feeds;delete o.ft}
     if(!Object.keys(o).length)delete L.d[p[1]]}
 }
-const APP_V='2026-12-16b';
+const APP_V='2026-12-16c';
 function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t+' · bản '+APP_V.slice(5);e.style.color=bad?'#b45309':''}}
 function refreshUi(){
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
@@ -1314,6 +1314,11 @@ let syncing=false,again=false,syncTimer=null;
 let OFF=0,pendUi=false;
 const isEditing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
 let RESYNC=false;try{RESYNC=!!SC&&localStorage.getItem('mt_rs')!=='2'}catch(e){}
+let healN=0,sentN=0;
+/* gộp cữ sữa trùng hệt nhau (cùng ngày, cùng giờ, cùng ml), giữ một cữ */
+function dedupFeeds(){let ch=false;Object.keys(L.d).forEach(day=>{const o=L.d[day];if(!o||!(o.feeds||[]).length)return;fpad(o);const seen={};const rm=[];
+  o.fid.map((id,i)=>[id,i]).sort((a,b)=>a[0]<b[0]?-1:1).forEach(x=>{const i=x[1],t=o.ft[i];if(!t)return;const k=t+'|'+o.feeds[i];if(seen[k])rm.push(i);else seen[k]=1});
+  if(rm.length){rm.sort((a,b)=>b-a).forEach(i=>{o.feeds.splice(i,1);o.fid.splice(i,1);o.ft.splice(i,1)});fsort(o);ch=true}});return ch}
 async function doSync(){
   if(!SC||!SC.url||!SC.key)return;
   if(syncing){again=true;return}
@@ -1353,16 +1358,27 @@ async function doSync(){
     const j=await res.json();
     if(j&&j.now)OFF=j.now-Date.now();
     if(!j||!j.ok){syncUi(j&&j.e==='auth'?'Mã đồng bộ không đúng, hãy mở lại đường dẫn gia đình.':'Đồng bộ lỗi, sẽ thử lại.',true);return}
-    let changed=false;
-    (j.records||[]).forEach(r=>{if(!r||!r.id)return;
+    let changed=false;const applied={},onSrv={};
+    (j.records||[]).forEach(r=>{if(!r||!r.id)return;onSrv[r.id]=1;
       if(!KNOWN[r.id.split(':')[0]])return;
       if((META[r.id]||0)>=r.u)return;
-      applyRec(r);META[r.id]=r.u;changed=true});
-    const after=flatten();SNAP={};Object.keys(after).forEach(id=>{SNAP[id]=JSON.stringify(after[id])});
+      applyRec(r);META[r.id]=r.u;changed=true;applied[r.id]=1});
+    if(dedupFeeds())changed=true;
+    /* SNAP chỉ ghi nhận những gì đã thật sự gửi đi hoặc nhận về; thay đổi nhập trong lúc đang đồng bộ sẽ được gửi ở lần sau */
+    const after=flatten();const oldSnap=SNAP;SNAP={};
+    Object.keys(after).forEach(id=>{const sv=JSON.stringify(after[id]);
+      if(applied[id])SNAP[id]=sv;
+      else if(id in cur)SNAP[id]=JSON.stringify(cur[id]);
+      else if(id in oldSnap&&oldSnap[id]===sv)SNAP[id]=sv});
+    Object.keys(cur).forEach(id=>{if(!(id in after)&&id in oldSnap)SNAP[id]=JSON.stringify(cur[id])});
+    /* tự sửa: bản ghi có trên máy mà máy chủ chưa có thì gửi lại */
+    let lost=0;Object.keys(after).forEach(id=>{if(KNOWN[id.split(':')[0]]&&!onSrv[id]&&!out.some(o=>o.id===id)){delete SNAP[id];lost++}});
+    if(lost&&healN<3){healN++;again=true}else if(!lost)healN=0;
+    sentN=out.length;
     jset(SK.snap,SNAP);jset(SK.meta,META);
     SINCE=0;try{localStorage.setItem(SK.since,'0')}catch(e){}
     if(changed){lsave2();try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}if(isEditing())pendUi=true;else refreshUi()}
-    const d=new Date();syncUi('Đã đồng bộ lúc '+p2(d.getHours())+':'+p2(d.getMinutes())+' (nhận '+(j.records||[]).length+(changed?', có dữ liệu mới':'')+')');
+    const d=new Date();syncUi('Đã đồng bộ lúc '+p2(d.getHours())+':'+p2(d.getMinutes())+' (nhận '+(j.records||[]).length+', gửi '+sentN+(changed?', có dữ liệu mới':'')+')');
   }catch(e){syncUi('Chưa đồng bộ được ('+String(e&&e.message||e).slice(0,60)+'), dữ liệu vẫn lưu trên máy.',true)}
   finally{syncing=false;if(again){again=false;schedSync(500)}}
 }
