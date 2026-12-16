@@ -1030,9 +1030,6 @@ function renderDay(){
 function renderAlert(o,tot){
   const box=$('dAlert'),sum=$('dSum');box.textContent='';sum.textContent='';
   const a=ageAt(pIso(selDay));const flags=o.flags||[];
-  if(L.h.hseed&&L.h.hear!=='done'){const dd=new Date(BIRTH);dd.setMonth(dd.getMonth()+3);const dl=Math.round((dd-T)/864e5);
-    const hb=mk('div','bn w','👂 Thính lực: sàng lọc OAE không đạt 3 lần, chưa có chẩn đoán. Nên đo thính lực chẩn đoán (ABR) sớm, tốt nhất trước khi bé tròn 3 tháng ('+p2(dd.getDate())+'/'+p2(dd.getMonth()+1)+'/'+dd.getFullYear()+(dl>=0?', còn '+dl+' ngày':', đã quá hạn '+(-dl)+' ngày')+'). ');
-    const hbtn=mk('button','fx','Đã có kết quả, tắt nhắc');hbtn.type='button';hbtn.addEventListener('click',()=>{if(window.confirm('Tắt nhắc về thính lực?')){L.h.hear='done';lsave();renderDay()}});hb.appendChild(hbtn);box.appendChild(hb)}
   const redHit=flags.filter(f=>RED.indexOf(f)>=0);
   const feverNow=(o.temp!=null&&o.temp>=38)||flags.indexOf('fever')>=0;
   if(redHit.length||(feverNow&&a.m<3)){
@@ -1331,7 +1328,7 @@ function applyRec(r){
     if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1]);if(pr.some(x=>x[2]))o.ft=pr.map(x=>x[2]);else delete o.ft}else{delete o.fid;delete o.feeds;delete o.ft}
     if(!Object.keys(o).length)delete L.d[p[1]]}
 }
-const APP_V='2026-12-16d';
+const APP_V='2026-12-16e';
 function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t+' · bản '+APP_V.slice(5);e.style.color=bad?'#b45309':''}}
 function refreshUi(){
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
