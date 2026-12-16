@@ -888,6 +888,30 @@ function seedHear(){
   const dx=L.h.dx||'';if(dx.indexOf('OAE')<0)L.h.dx=(dx?dx+' ':'')+'Sàng lọc thính lực OAE không đạt 3 lần (3 ngày, 7 ngày, 1 tháng 10 ngày), chưa có chẩn đoán xác định.';
   L.h.hseed='1';lsave();
 }
+/* gợi ý tham khảo: khi nào bé đói lại, bé thức bao lâu thì mệt */
+function bodyKg(){const ms=L.m.filter(r=>r.w>0).sort((a,b)=>a.d<b.d?-1:1);return ms.length?ms[ms.length-1].w:(L.p.bw>0?L.p.bw:0)}
+function hm(ms){const d=new Date(ms);return p2(d.getHours())+':'+p2(d.getMinutes())}
+function feedHint(o){
+  const ft=o.ft||[],fd=o.feeds||[];let bi=-1;ft.forEach((t,i)=>{if(t&&(bi<0||t>=ft[bi]))bi=i});if(bi<0)return null;
+  const kg=bodyKg();if(!kg)return null;
+  const ml=fd[bi],need=150*kg/24;let gap=ml/need;gap=Math.max(1,Math.min(4,gap));
+  const t0=toMs(selDay+'T'+ft[bi]),a=t0+(gap-0.5)*36e5,b=t0+(gap+0.5)*36e5;
+  const box=mk('div','tmut');
+  const late=Date.now()>b;
+  box.appendChild(document.createTextNode('Dự kiến đói lại vào khoảng '+hm(a)+'–'+hm(b)+(late?' (đã quá khoảng này, nếu bé đòi thì cho ăn)':'')+'. '));
+  const dt=document.createElement('details');dt.style.display='inline';const sm=mk('summary',null,'Vì sao?');sm.style.display='inline';sm.style.cursor='pointer';dt.appendChild(sm);
+  dt.appendChild(mk('div',null,'Cữ '+ml+' ml chia cho nhu cầu khoảng '+Math.round(need)+' ml mỗi giờ (150 ml/kg/ngày × '+nf(kg)+' kg) ≈ '+nf(Math.round(gap*10)/10)+' giờ, ghi dạng khoảng ±30 phút. Bé bú sữa công thức thường cách nhau 3 đến 4 giờ. Đây là ước tính tham khảo từ lượng sữa và cân nặng, không phải lịch cố định: bé đòi sớm hơn thì cứ cho ăn, bé ngủ ngon thì không cần đánh thức nếu vẫn lên cân đều.'));
+  box.appendChild(dt);return box}
+function wakeRange(m){return m<1?[0.75,1]:m<3?[1,1.5]:m<4?[1.25,2]:m<6?[1.5,2.5]:m<9?[2,3]:m<12?[2.5,4]:[3,4]}
+function wakeHint(){
+  const all=SL();if(all.some(r=>!r.e))return null;
+  let le=0;all.forEach(r=>{const t=toMs(r.e);if(t>le)le=t});if(!le)return null;
+  const h=(Date.now()-le)/36e5;if(h<0||h>5)return null;
+  const w=wakeRange(ageAt(T).m),late=h>w[1];
+  const rg=(w[0]===1&&w[1]===1.5)?'1 đến 1,5':nf(w[0])+' đến '+nf(w[1]);
+  const box=mk('div','tmut','Bé thường mệt sau khi thức '+rg+' giờ, hiện thức được '+fmtS(h)+(late?'. Đã quá mốc này, bé có thể đang mệt, thử cho bé ngủ.':'. ')+(late?'':'Để ý dấu hiệu ngáp, dụi mắt, quấy.'));
+  return box}
+function bigFeedWarn(o){const m=ageAt(T).m,cap=m<1?120:m<3?180:m<5?210:240;const hi=(o.feeds||[]).filter(x=>x>cap);return hi.length?mk('div','tmut','Có cữ '+Math.max.apply(null,hi)+' ml, khá nhiều so với tuổi. Bố mẹ kiểm tra lại số ml đã nhập đúng chưa.'):null}
 function renderDay(){
   seedHear();
   $('dD').value=selDay;$('dD').max=iso(T);$('dNext').disabled=selDay>=iso(T);
@@ -922,7 +946,9 @@ function renderDay(){
       const x=mk('button','fx','✕');x.type='button';x.setAttribute('aria-label','Xoá cữ này');x.addEventListener('click',()=>feedEdit(ids[i],{del:true}));
       row.appendChild(ti);row.appendChild(m);row.appendChild(x);fr.appendChild(row)});
     ft.appendChild(fr);
-    if(isToday){const last=ts.filter(Boolean).pop();if(last){const ms=Date.now()-toMs(selDay+'T'+last);if(ms>=0)ft.appendChild(mk('div','tmut','Cữ gần nhất lúc '+last+' (cách đây '+fmtH(ms/36e5)+').'))}}
+    if(isToday){const last=ts.filter(Boolean).pop();if(last){const ms=Date.now()-toMs(selDay+'T'+last);if(ms>=0)ft.appendChild(mk('div','tmut','Cữ gần nhất lúc '+last+' (cách đây '+fmtH(ms/36e5)+').'))}
+      const fh=feedHint(o);if(fh)ft.appendChild(fh)}
+    const bw=bigFeedWarn(o);if(bw)ft.appendChild(bw);
   }
   {const t1=tile('',diaper('#4aa3df'),'Tã ướt',(o.wet||0)+' lần',cnt('wet',20));const l1=lastT('wet');if(l1)t1.appendChild(mk('div','tmut',l1))}
   {const t2=tile('',diaper('#a9783f'),'Tã có phân',(o.dirty||0)+' lần',cnt('dirty',20));const l2=lastT('dirty');if(l2)t2.appendChild(mk('div','tmut',l2))}
@@ -932,6 +958,7 @@ function renderDay(){
   const done_=mine.reduce((q,r)=>q+sDur(r),0);
   const st=tile('',"💤",'Giấc ngủ',(mine.length||going.length)?fmtH(done_)+' · '+mine.length+' giấc':(((o.sleepD||0)+(o.sleepN||0))?nfh((o.sleepD||0)+(o.sleepN||0))+' giờ (ghi cũ)':'chưa ghi'),[],true);
   const sw=st.querySelector('.tbt');
+  if(isToday&&selDay===iso(T)){const wh=wakeHint();if(wh)st.appendChild(wh)}
   going.forEach(r=>{
     sw.appendChild(mk('div','tmut','🌙 Đang ngủ từ '+tpart(r.s)+(dpart(r.s)!==selDay?' ('+dpart(r.s).slice(8)+'/'+dpart(r.s).slice(5,7)+')':'')+' (đã '+fmtH(sDur(r))+')'));
     sw.appendChild(btn('☀️ Bé dậy rồi',()=>sleepDo(()=>{const n=iso(new Date())+'T'+nowHM();r.e=n<r.s?r.s:n}),'big'));
@@ -1304,7 +1331,7 @@ function applyRec(r){
     if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1]);if(pr.some(x=>x[2]))o.ft=pr.map(x=>x[2]);else delete o.ft}else{delete o.fid;delete o.feeds;delete o.ft}
     if(!Object.keys(o).length)delete L.d[p[1]]}
 }
-const APP_V='2026-12-16c';
+const APP_V='2026-12-16d';
 function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t+' · bản '+APP_V.slice(5);e.style.color=bad?'#b45309':''}}
 function refreshUi(){
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
