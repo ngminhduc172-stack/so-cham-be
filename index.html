@@ -897,9 +897,9 @@ function feedHint(o){
   const pd=iso(addD(pIso(selDay),-1));
   const ev=[];[pd,selDay].forEach(k=>{const d=dayGet(k),f=d.feeds||[],t=d.ft||[];f.forEach((ml,i)=>{if(t[i])ev.push({t:toMs(k+'T'+t[i]),ml:ml})})});
   ev.sort((a,b)=>a.t-b.t);if(!ev.length)return null;
-  /* cộng dồn: sữa chưa tiêu hoá ở các cữ trước được tính vào cữ sau */
+  /* chỉ gộp khi hai cữ cách nhau dưới 90 phút (bé bú bù); cách xa hơn thì tính riêng từng cữ */
   let R=0,prev=null,before=0;
-  ev.forEach((e,i)=>{if(prev!==null)R=Math.max(0,R-need*(e.t-prev)/36e5);if(i===ev.length-1)before=R;R+=e.ml;prev=e.t});
+  ev.forEach((e,i)=>{if(prev!==null){if(e.t-prev>=90*6e4)R=0;else R=Math.max(0,R-need*(e.t-prev)/36e5)}if(i===ev.length-1)before=R;R+=e.ml;prev=e.t});
   const last=ev[ev.length-1];
   if(Date.now()-last.t>12*36e5)return null;
   const raw=R/need;let gap=Math.max(1,Math.min(4,raw));
@@ -908,7 +908,7 @@ function feedHint(o){
   const late=Date.now()>b;
   box.appendChild(document.createTextNode('Dự kiến đói lại vào khoảng '+hm(a)+'–'+hm(b)+(late?' (đã quá khoảng này, nếu bé đòi thì cho ăn)':'')+'. '));
   const dt=document.createElement('details');dt.style.display='inline';const sm=mk('summary',null,'Vì sao?');sm.style.display='inline';sm.style.cursor='pointer';dt.appendChild(sm);
-  dt.appendChild(mk('div',null,'Bé tiêu hoá trung bình khoảng '+Math.round(need)+' ml mỗi giờ (150 ml/kg/ngày × '+nf(kg)+' kg). App cộng dồn lượng sữa chưa tiêu hoá: cữ gần nhất '+last.ml+' ml'+(before>=5?' cộng thêm khoảng '+Math.round(before)+' ml còn lại từ các cữ trước':'')+' ≈ '+Math.round(R)+' ml, tương đương khoảng '+nf(Math.round(raw*10)/10)+' giờ'+(raw>4?' (giới hạn ở 4 giờ vì bé bú sữa công thức thường cách nhau 3 đến 4 giờ)':'')+', ghi dạng khoảng ±30 phút. Đây là ước tính tham khảo, không phải lịch cố định: bé đòi sớm hơn thì cứ cho ăn, bé ngủ ngon thì không cần đánh thức nếu vẫn lên cân đều.'));
+  dt.appendChild(mk('div',null,'Bé tiêu hoá trung bình khoảng '+Math.round(need)+' ml mỗi giờ (150 ml/kg/ngày × '+nf(kg)+' kg). Cữ gần nhất '+last.ml+' ml'+(before>=5?', cách cữ trước dưới 90 phút nên được gộp: cộng thêm khoảng '+Math.round(before)+' ml còn lại từ cữ trước':'')+' ≈ '+Math.round(R)+' ml, tương đương khoảng '+nf(Math.round(raw*10)/10)+' giờ'+(raw>4?' (giới hạn ở 4 giờ vì bé bú sữa công thức thường cách nhau 3 đến 4 giờ)':'')+', ghi dạng khoảng ±30 phút. Đây là ước tính tham khảo, không phải lịch cố định: bé đòi sớm hơn thì cứ cho ăn, bé ngủ ngon thì không cần đánh thức nếu vẫn lên cân đều.'));
   box.appendChild(dt);return box}
 function wakeRange(m){return m<1?[0.75,1]:m<3?[1,1.5]:m<4?[1.25,2]:m<6?[1.5,2.5]:m<9?[2,3]:m<12?[2.5,4]:[3,4]}
 function wakeHint(){
@@ -1336,7 +1336,7 @@ function applyRec(r){
     if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1]);if(pr.some(x=>x[2]))o.ft=pr.map(x=>x[2]);else delete o.ft}else{delete o.fid;delete o.feeds;delete o.ft}
     if(!Object.keys(o).length)delete L.d[p[1]]}
 }
-const APP_V='2026-12-17a';
+const APP_V='2026-12-17b';
 function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t+' · bản '+APP_V.slice(5);e.style.color=bad?'#b45309':''}}
 function refreshUi(){
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
