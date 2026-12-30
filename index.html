@@ -837,7 +837,7 @@ const sDur=r=>Math.max(0,((r.e?toMs(r.e):Date.now())-toMs(r.s))/36e5);
 const fmtH=h=>{const m=Math.round(h*60),a=Math.floor(m/60),b=m%60;return (a?a+' giờ':'')+(a&&b?' ':'')+(b?b+' phút':'')||'0 phút'};
 function sleepAgg(k){let d=0,n=0,c=0;SL().forEach(r=>{if(!r.e||dpart(r.e)!==k)return;const h=sDur(r),hr=+r.s.slice(11,13);if(hr>=6&&hr<19)d+=h;else n+=h;c++});return c?{d:d,n:n,c:c}:null}
 const r1=x=>Math.round(x*10)/10;
-let slAdd=false;
+let slAdd=false,wakeOpen=null;
 const fmtS=h=>{const m=Math.round(h*60),a=Math.floor(m/60),b=m%60;return a?(a+'g'+(b?(b<10?'0':'')+b:'')):(b+'p')};
 function dayGet(k){const b=L.d[k]||{};const a=sleepAgg(k);if(!a)return b;const o=Object.assign({},b);o.sleepD=r1((b.sleepD||0)+a.d);o.sleepN=r1((b.sleepN||0)+a.n);return o}
 const fcmp=(a,b)=>a[2]<b[2]?-1:a[2]>b[2]?1:a[0]<b[0]?-1:a[0]>b[0]?1:0;
@@ -974,7 +974,13 @@ function renderDay(){
   if(isToday&&selDay===iso(T)){const wh=wakeHint();if(wh)st.appendChild(wh)}
   going.forEach(r=>{
     sw.appendChild(mk('div','tmut','🌙 Đang ngủ từ '+tpart(r.s)+(dpart(r.s)!==selDay?' ('+dpart(r.s).slice(8)+'/'+dpart(r.s).slice(5,7)+')':'')+' (đã '+fmtH(sDur(r))+')'));
-    sw.appendChild(btn('☀️ Bé dậy rồi',()=>sleepDo(()=>{const n=iso(new Date())+'T'+nowHM();r.e=n<r.s?r.s:n}),'big'));
+    sw.appendChild(btn('☀️ Bé dậy rồi',()=>{wakeOpen=wakeOpen===r?null:r;renderDay()},'big'));
+    if(wakeOpen===r){/* chọn nhanh giờ dậy, chỉ hiện sau khi bấm "Bé dậy rồi" */
+      const qp=mk('div','fr');qp.appendChild(mk('span',null,'Bé dậy lúc:'));
+      [[0,'Vừa xong'],[10,'10 phút trước'],[20,'20 phút trước'],[30,'30 phút trước'],[60,'1 giờ trước']].forEach(x=>{
+        const w=fromMs(Date.now()-x[0]*6e4);if(x[0]&&w<=r.s)return;
+        qp.appendChild(btn(x[1],()=>{wakeOpen=null;sleepDo(()=>{r.e=w<r.s?r.s:w})},x[0]?'':'big'))});
+      sw.appendChild(qp);sw.appendChild(mk('div','tmut','Giờ khác: chọn ở ô "dậy lúc" bên dưới.'))}
     {const row=mk('div','fr sl');row.appendChild(mk('span',null,'Ngủ từ'));
       const ti=document.createElement('input');ti.type='time';ti.value=tpart(r.s);ti.setAttribute('aria-label','Giờ bắt đầu ngủ');
       ti.addEventListener('change',()=>{if(ti.value)sleepDo(()=>sleepEdit(r,ti.value))});row.appendChild(ti);
