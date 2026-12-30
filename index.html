@@ -173,6 +173,7 @@ footer{margin-top:26px;color:var(--mut);font-size:12.5px;line-height:1.5}
 
 <!-- ===== HÔM NAY ===== -->
 <section class="tab on" id="tab-day">
+  <div id="gCard"></div>
   <div class="card">
     <div class="sech"><h3 style="margin:0">Theo dõi trong ngày</h3>
       <div class="stp"><button class="sb" id="dPrev" aria-label="Ngày trước">‹</button><input type="date" id="dD"><button class="sb" id="dNext" aria-label="Ngày sau">›</button></div>
@@ -1071,6 +1072,7 @@ function renderDay(){
     dt.appendChild(mk('div','tmut','Chỉ lưu trên máy này, giữ tối đa 14 ngày.'));body.appendChild(dt)}
   renderAlert(o,tot);
   renderInsights();
+  renderGuide();
 }
 function renderAlert(o,tot){
   const box=$('dAlert'),sum=$('dSum');box.textContent='';sum.textContent='';
@@ -1206,6 +1208,99 @@ function insights(){
 function renderInsights(){
   const box=$('aBody');box.textContent='';
   insights().forEach(x=>{const d=mk('div','bn '+x.lv);d.appendChild(mk('b',null,x.h));d.appendChild(document.createTextNode(x.t));box.appendChild(d)});
+}
+/* gợi ý theo từng bé: một thẻ, chỉ hiện khi có điều bất thường. Chỉ đọc dữ liệu đã ghi, không lưu gì thêm.
+   Nguồn: AAP HealthyChildren (lượng sữa), NHS (tã ướt, dấu hiệu cần đi khám), CDC (sau tiêm), La Leche League GB (phân tâm khi bú). Bố duyệt nội dung 30/12/2026. */
+const G_LOW24=0.7,G_LOW2D=0.8,G_WET_MIN=4,G_ML_PER_KG=165,G_ML_MAX=960;
+const gAns={};/* câu trả lời nhanh chỉ giữ khi đang mở app, không lưu */
+const G_Q=[
+  ['fever','Bé có sốt không? (đo bằng nhiệt kế)'],
+  ['nose','Bé có nghẹt mũi, sổ mũi hoặc ho không?'],
+  ['spit','Bé có trớ nhiều, hoặc cong người khóc khi bú không?'],
+  ['vax','Bé vừa tiêm chủng trong 1–2 ngày qua?'],
+  ['milk','Gần đây có đổi sữa, núm ti hoặc bình? Sữa pha đúng hướng dẫn trên hộp chưa?'],
+  ['distract','Bé hay bú vài ngụm rồi quay đi nhìn xung quanh?'],
+  ['stool','Đi ngoài có thay đổi (tiêu chảy, táo bón)?']];
+function gFeverTxt(m){return m<3?'Bé dưới 3 tháng sốt từ 38°C':m<6?'Bé 3–6 tháng sốt từ 39°C':'Bé sốt cao'}
+function gTips(m){return {
+  fever:'Hãy đo nhiệt độ bằng nhiệt kế. '+gFeverTxt(m)+' thì đưa bé đi cấp cứu ngay.',
+  nose:'Nghẹt mũi làm bé khó vừa bú vừa thở nên mỗi cữ bú ít hơn. Nếu bé thở rất nhanh, khó thở, thở rên hoặc rút lõm bụng khi thở thì đưa bé đi cấp cứu ngay.',
+  spit:'Trớ một ít sau bú thường không sao. Nôn vọt bắn xa, hoặc bé cong người khóc khi bú: đưa bé đi khám trong ngày. Nôn ra dịch màu xanh lá: đi cấp cứu ngay.',
+  vax:'Một số bé ăn ít hơn trong 24 giờ sau tiêm, đó là bình thường.',
+  milk:'Hãy pha sữa đúng hướng dẫn trên hộp. Nếu sau khi đổi sữa bé vẫn ăn ít kéo dài, hãy hỏi bác sĩ.',
+  distract:'Khoảng 3–6 tháng tuổi bé dễ phân tâm khi bú: bú vài ngụm rồi quay đầu theo tiếng động, cữ bú ngắn hơn trước. Đây là phát triển bình thường, thường vài tuần rồi qua. Nên nhìn tổng sữa cả 24 giờ, vì nhiều bé bù lại vào ban đêm.',
+  stool:'Tiêu chảy kèm ít tã ướt, khô miệng hoặc thóp lõm, hay có máu trong phân: đưa bé đi khám trong ngày.'}}
+function gBase(from){const a=[];for(let i=from;i<from+7;i++){const k=iso(addD(T,-i));if(k<iso(BIRTH))break;const t=dayTot(dayGet(k));if(t>0)a.push(t)}return a.length>=4?avg(a):null}
+function gLast24(){const now=Date.now();let sum=0,last=0,ok=true;
+  [iso(addD(T,-1)),iso(T)].forEach(k=>{const o=dayGet(k),f=o.feeds||[],t=o.ft||[];f.forEach((ml,i)=>{if(!t[i]){ok=false;return}const ms=toMs(k+'T'+t[i]);if(ms>last)last=ms;if(ms>now-864e5&&ms<=now)sum+=ml})});
+  return (ok&&last>now-5*36e5)?sum:null}
+function guideCheck(){
+  const age=ageAt(T),m=age.m,k1=iso(addD(T,-1)),k2=iso(addD(T,-2));
+  const out={lines:[],intake:false,wet:false,wt:false,red:false,sig:''};
+  let breast=false;for(let i=0;i<10;i++){if((dayGet(iso(addD(T,-i))).breast||0)>0)breast=true}
+  if(!breast){
+    const b2=gBase(2),r24=gLast24(),y=dayTot(dayGet(k1));
+    if(b2){
+      if(r24!=null&&r24<G_LOW24*b2){out.intake=true;out.lines.push('24 giờ qua bé bú '+r24+' ml, thường ngày khoảng '+Math.round(b2/10)*10+' ml.')}
+      else if(r24==null&&y>0&&y<G_LOW24*b2){out.intake=true;out.lines.push('Hôm qua bé bú '+y+' ml, thường ngày khoảng '+Math.round(b2/10)*10+' ml.')}
+    }
+    const b3=gBase(3),y2=dayTot(dayGet(k2));
+    if(!out.intake&&b3&&y>0&&y2>0&&y<G_LOW2D*b3&&y2<G_LOW2D*b3){out.intake=true;out.lines.push('Hai ngày qua bé bú '+y2+' ml và '+y+' ml, thường ngày khoảng '+Math.round(b3/10)*10+' ml.')}
+    const w=latestWeight(iso(T));
+    if(out.intake&&w)out.lines.push('Mức tham khảo theo cân nặng '+nf(w)+' kg: khoảng '+Math.min(Math.round(w*G_ML_PER_KG/10)*10,G_ML_MAX)+' ml mỗi ngày.');
+  }
+  const yw=dayGet(k1).wet;
+  if(yw!=null&&yw<G_WET_MIN){out.wet=true;out.lines.push('Hôm qua ghi '+yw+' tã ướt, thường khoảng 6 tã một ngày.')}
+  const pts=weightPts();
+  if(pts.length>=2){const b=pts[pts.length-1];
+    if(diffD(T,pIso(b.d))<=14){let a=null,dd=0;for(let j=pts.length-2;j>=0;j--){const x=diffD(pIso(b.d),pIso(pts[j].d));if(x>=7){a=pts[j];dd=x;break}}
+      if(a){const g=Math.round((b.w-a.w)*1000/dd*7),r=gainRange(ageAt(pIso(b.d)).m);
+        if(g<r[0]/2){out.wt=true;out.lines.push(g<=0?'Hai lần cân gần nhất bé không tăng cân.':'Hai lần cân gần nhất bé tăng khoảng '+g+' g/tuần, chậm hơn nhiều so với mức thường gặp ('+r[0]+'–'+r[1]+' g/tuần).')}}}}
+  [0,1,2].forEach(i=>{const o=dayGet(iso(addD(T,-i)));if((o.temp!=null&&o.temp>=38)||(o.flags||[]).some(f=>f==='fever'||RED.indexOf(f)>=0))out.red=true});
+  out.vaxRecent=[0,1].some(i=>!!dayGet(iso(addD(T,-i))).vax);
+  out.sig=iso(T)+(out.intake?'i':'')+(out.wet?'w':'')+(out.wt?'k':'');
+  out.m=m;return out;
+}
+function renderGuide(){
+  const box=$('gCard');if(!box)return;box.textContent='';
+  if(selDay!==iso(T))return;
+  const g=guideCheck();if(!g.intake&&!g.wet&&!g.wt)return;
+  let seen='';try{seen=sessionStorage.getItem('mt_g_seen')||''}catch(e){}
+  if(seen===g.sig)return;
+  const c=mk('div','card');c.style.borderLeft='4px solid var(--warn)';
+  c.appendChild(mk('h3',null,'Gợi ý cho bé'));
+  const top=mk('div','bn w');g.lines.forEach((t,i)=>{if(i)top.appendChild(document.createElement('br'));top.appendChild(document.createTextNode(t))});c.appendChild(top);
+  const tips=gTips(g.m);
+  if(g.intake){
+    const dq=document.createElement('details');dq.appendChild(mk('summary',null,'Vì sao bé ăn ít?'));
+    const wrap=mk('div');wrap.appendChild(mk('div','tmut','Chạm vào ý đúng với bé. Câu trả lời không được lưu.'));
+    const row=mk('div','tbt');row.style.flexWrap='wrap';row.style.margin='6px 0';
+    const ans=mk('div');
+    const draw=()=>{ans.textContent='';G_Q.forEach(q=>{if(gAns[q[0]])ans.appendChild(mk('div','bn i',tips[q[0]]))})};
+    G_Q.forEach(q=>{const b=mk('button','tb flag'+(gAns[q[0]]?' on':''),q[1]);b.type='button';b.style.textAlign='left';
+      b.addEventListener('click',()=>{gAns[q[0]]=!gAns[q[0]];b.classList.toggle('on',!!gAns[q[0]]);draw()});row.appendChild(b)});
+    wrap.appendChild(row);wrap.appendChild(ans);draw();dq.appendChild(wrap);if(Object.keys(gAns).some(k=>gAns[k]))dq.open=true;c.appendChild(dq);
+    if(!g.wet&&!g.wt&&!g.red){
+      const r=mk('div','bn g');r.appendChild(mk('b',null,'Thường gặp, bố mẹ yên tâm'));
+      const ls=['Lượng sữa của bé lên xuống theo ngày; bé tự điều chỉnh, có đợt đói hơn rồi lại trở về như cũ.'];
+      if(g.vaxRecent)ls.push('Bé vừa tiêm: '+tips.vax.charAt(0).toLowerCase()+tips.vax.slice(1));
+      if(g.m>=3&&g.m<7)ls.push(tips.distract);
+      ls.push('Nếu bé ăn ít kéo dài hoặc bố mẹ thấy lo, hãy đưa bé đi khám.');
+      ls.forEach((t,i)=>{if(i)r.appendChild(document.createElement('br'));r.appendChild(document.createTextNode(t))});c.appendChild(r);
+    }else c.appendChild(mk('div','bn w','Bé ăn ít kèm '+[g.wet?'ít tã ướt':'',g.wt?'tăng cân chậm':'',g.red?'dấu hiệu đã tích trong 3 ngày qua':''].filter(Boolean).join(', ')+', nên đưa bé đi khám hoặc hỏi bác sĩ sớm. Xem các dấu hiệu ở dưới.'));
+  }
+  const dr=document.createElement('details');dr.appendChild(mk('summary',null,'Dấu hiệu cần đi khám'));
+  const dw=mk('div');
+  const lst=(title,cls,items)=>{const d=mk('div','bn '+cls);d.appendChild(mk('b',null,title));const ul=document.createElement('ul');ul.style.margin='4px 0 0';ul.style.paddingLeft='18px';items.forEach(t=>ul.appendChild(mk('li',null,t)));d.appendChild(ul);dw.appendChild(d)};
+  lst('Đi cấp cứu ngay hoặc gọi 115','r',[
+    'Sốt từ 38°C ở bé dưới 3 tháng; từ 39°C ở bé 3–6 tháng.','Nhiệt độ dưới 36°C, người lạnh hoặc run.','Thở rất nhanh, khó thở, thở rên, rút lõm bụng khi thở.','Da, môi hoặc lưỡi tím, xám, tái hoặc nổi bông; da lạnh ẩm.','Ban không mất màu khi ấn.','Khóc yếu, khóc the thé hoặc khóc liên tục không dỗ được.','Mềm nhũn, lả, khó đánh thức hoặc không tỉnh.','Co giật.','Không có nước tiểu trong 12 giờ.','Nôn ra dịch màu xanh lá.']);
+  lst('Đi khám trong ngày','w',[
+    'Không có tã ướt trong 8 giờ.','Nôn vọt, sữa bắn xa.','Khô miệng, thóp lõm; hoặc thóp phồng.','Ngủ nhiều dần, không tự dậy đòi bú.','Bé không chịu bú.','Tăng cân kém, hoặc cong người khóc khi bú.','Nôn kéo dài 24 giờ, nôn ra máu hoặc dịch nâu đen, hoặc có máu trong phân.','Triệu chứng nặng dần, hoặc bố mẹ thấy lo.']);
+  dr.appendChild(dw);c.appendChild(dr);
+  const ft=mk('div','tbt');ft.style.marginTop='8px';
+  const ok=mk('button','tb','Đã xem');ok.type='button';ok.addEventListener('click',()=>{try{sessionStorage.setItem('mt_g_seen',g.sig)}catch(e){}box.textContent=''});ft.appendChild(ok);c.appendChild(ft);
+  c.appendChild(mk('div','tmut','Thông tin tham khảo, không thay cho bác sĩ.'));
+  box.appendChild(c);
 }
 function dataForClaude(){
   const L2=[];const w=latestWeight(iso(T));
@@ -1373,7 +1468,7 @@ function applyRec(r){
     if(pr.length){o.fid=pr.map(x=>x[0]);o.feeds=pr.map(x=>x[1]);if(pr.some(x=>x[2]))o.ft=pr.map(x=>x[2]);else delete o.ft}else{delete o.fid;delete o.feeds;delete o.ft}
     if(!Object.keys(o).length)delete L.d[p[1]]}
 }
-const APP_V='2026-12-17b';
+const APP_V='2026-12-30g';
 function syncUi(t,bad){const e=document.getElementById('syncSt');if(e){e.textContent=t+' · bản '+APP_V.slice(5);e.style.color=bad?'#b45309':''}}
 function refreshUi(){
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=L.p[i.dataset.p]!=null?L.p[i.dataset.p]:''});
