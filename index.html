@@ -554,6 +554,11 @@ const V=[
 
  {id:'je3',g:'24 tháng',due:addM(BIRTH,24),n:'Viêm não Nhật Bản: mũi 3',k:'free',note:''}
 ];
+/* TCMR tiêm vào ngày 25 của tháng đến hạn (trừ VGB sơ sinh và BCG); vắc xin dịch vụ giữ nguyên ngày */
+const d25=d=>new Date(d.getFullYear(),d.getMonth(),25);
+V.forEach(v=>{if(v.k==='free'&&v.id!=='hepb0'&&v.id!=='bcg')v.due=d25(v.due)});
+(()=>{const j1=V.find(v=>v.id==='je1'),j2=V.find(v=>v.id==='je2');
+  if(j1&&j2&&j2.due<=j1.due)j2.due=new Date(j1.due.getFullYear(),j1.due.getMonth()+1,25)})();
 const KEY='mt_vax_done_v1';
 let done={};
 try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){done={}}
